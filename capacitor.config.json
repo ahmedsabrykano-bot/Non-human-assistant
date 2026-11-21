@@ -1,0 +1,9 @@
+{
+  "appId": "com.sabry.assistant",
+  "appName": "مساعدي",
+  "backgroundColor": "#0d1117",
+  "server": {
+    "androidScheme": "https"
+  },
+  "webDir": "www"
+}
