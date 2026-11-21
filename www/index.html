@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>مساعدي — Non-Human</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="avatar" id="avatarLetter">م</div>
+  <div class="header-text">
+    <h1 id="assistantName">مساعدي</h1>
+    <span id="statusLine">جاهز — اسألني أي حاجة</span>
+  </div>
+  <button class="icon-btn" id="voiceToggle" title="الصوت">🔊</button>
+</header>
+
+<main>
+  <!-- Chat tab -->
+  <section id="tab-chat" class="tab active">
+    <div id="chatLog" class="chat-log"></div>
+    <div class="composer">
+      <button class="icon-btn mic" id="micBtn" title="تحدث">🎙</button>
+      <input id="chatInput" type="text" placeholder="اكتب رسالتك..." autocomplete="off">
+      <button class="send-btn" id="sendBtn">إرسال</button>
+    </div>
+  </section>
+
+  <!-- Create tab -->
+  <section id="tab-create" class="tab">
+    <h2>إبداع — صور وفيديو</h2>
+
+    <h3>توليد صورة</h3>
+    <p class="hint">مجاني وبدون مفتاح — اكتب الوصف بالإنجليزي لنتيجة أحسن.</p>
+    <div class="add-memory">
+      <input id="imgPrompt" type="text" placeholder="مثال: old Cairo alley at night, lanterns, cinematic">
+      <select id="imgStyle">
+        <option value="cinematic, photorealistic">سينمائي واقعي</option>
+        <option value="anime style">أنمي</option>
+        <option value="oil painting, classical art">لوحة زيتية</option>
+        <option value="cyberpunk, neon">سايبربانك</option>
+        <option value="">بدون ستايل</option>
+      </select>
+      <button id="imgGenBtn">ولّد الصورة</button>
+    </div>
+    <p class="hint" id="imgStatus"></p>
+    <div id="imgResult"></div>
+
+    <h3>موشن فيديو من صورك</h3>
+    <p class="hint">بيتعمل على موبايلك — زوم سينمائي بطيء على كل صورة، ويتصدّر فيديو WebM.</p>
+    <div class="add-memory">
+      <input id="motionFiles" type="file" accept="image/*" multiple>
+      <button id="motionBtn">اعمل الموشن</button>
+    </div>
+    <p class="hint" id="motionStatus"></p>
+    <div id="motionResult"></div>
+
+    <h3>فيديو بالذكاء الاصطناعي</h3>
+    <p class="hint">الفيديو المولّد محتاج حساب وكريدت — التطبيق بيفتح لك الخدمة بحسابك:</p>
+    <div class="add-memory">
+      <button data-open="https://flow.google.com">Flow / Veo</button>
+      <button data-open="https://runwayml.com">Runway</button>
+      <button data-open="https://klingai.com">Kling</button>
+    </div>
+  </section>
+
+  <!-- GitHub tab -->
+  <section id="tab-github" class="tab">
+    <h2>GitHub</h2>
+    <p class="hint">اربط حسابك من الإعدادات (توكن من github.com/settings/tokens بصلاحية repo) — بعدها شوف الريبو وارفع ملفات من موبايلك.</p>
+    <div class="add-memory">
+      <button id="ghLoadBtn">اعرض الريبو بتاعتي</button>
+    </div>
+    <p class="hint" id="ghStatus"></p>
+    <ul id="ghRepoList" class="memory-list"></ul>
+    <h3>ارفع ملف لريبو</h3>
+    <div class="add-memory">
+      <input id="ghRepo" type="text" placeholder="اسم الريبو">
+      <input id="ghPath" type="text" placeholder="مسار الملف مثال: notes/idea.md">
+    </div>
+    <div class="add-memory">
+      <input id="ghContent" type="text" placeholder="محتوى الملف">
+      <button id="ghCreateBtn">ارفع</button>
+    </div>
+  </section>
+
+  <!-- Memory tab -->
+  <section id="tab-memory" class="tab">
+    <h2>ذاكرتي عنك</h2>
+    <p class="hint">الحقائق دي محفوظة على موبايلك بس، وبتتبعت مع كل محادثة عشان أفتكرك. قولي «افتكر إن...» في الشات وأنا أحفظها.</p>
+    <div class="add-memory">
+      <input id="memoryInput" type="text" placeholder="حقيقة جديدة عنك...">
+      <button id="memoryAddBtn">احفظ</button>
+    </div>
+    <ul id="memoryList" class="memory-list"></ul>
+    <button class="danger" id="clearMemoryBtn">امسح كل الذاكرة</button>
+  </section>
+
+  <!-- Reminders tab -->
+  <section id="tab-reminders" class="tab">
+    <h2>التذكير</h2>
+    <p class="hint">التذكير بيشتغل والتطبيق مفتوح. في النسخة الجاية هيشتغل حتى لو التطبيق مقفول.</p>
+    <div class="add-memory">
+      <input id="reminderText" type="text" placeholder="فكرني بإيه؟">
+      <input id="reminderTime" type="datetime-local">
+      <button id="reminderAddBtn">ضيف</button>
+    </div>
+    <ul id="reminderList" class="memory-list"></ul>
+  </section>
+
+  <!-- Settings tab -->
+  <section id="tab-settings" class="tab">
+    <h2>الإعدادات</h2>
+    <label>اسم المساعد
+      <input id="setName" type="text" placeholder="مثال: مساعدي">
+    </label>
+    <label>اسمك
+      <input id="setUserName" type="text" placeholder="اسمك">
+    </label>
+    <label>مزود الذكاء الاصطناعي
+      <select id="setProvider">
+        <option value="gemini">Google Gemini (مجاني)</option>
+        <option value="openrouter">OpenRouter (مجاني)</option>
+        <option value="custom">رابط مخصص (FreeLLMAPI خاص بيك)</option>
+      </select>
+    </label>
+    <label>مفتاح الـ API (بيتحفظ على موبايلك بس)
+      <input id="setKey" type="password" placeholder="الصق المفتاح هنا">
+    </label>
+    <p class="hint" id="keyHint"></p>
+    <label>الرابط المخصص (لاختيار «رابط مخصص» فقط)
+      <input id="setBaseUrl" type="text" placeholder="https://example.com/v1">
+    </label>
+    <label>توكن GitHub (لتبويب GitHub)
+      <input id="setGhToken" type="password" placeholder="ghp_...">
+    </label>
+    <button id="saveSettingsBtn" class="primary">احفظ الإعدادات</button>
+    <button id="clearChatBtn" class="danger">امسح المحادثة</button>
+    <p class="hint small">الإصدار 2.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.</p>
+    <p class="hint small">تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.</p>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button data-tab="tab-chat" class="active">محادثة</button>
+  <button data-tab="tab-create">إبداع</button>
+  <button data-tab="tab-github">GitHub</button>
+  <button data-tab="tab-memory">ذاكرة</button>
+  <button data-tab="tab-reminders">تذكير</button>
+  <button data-tab="tab-settings">إعدادات</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
