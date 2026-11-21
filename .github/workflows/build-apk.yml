@@ -24,6 +24,8 @@ jobs:
         run: npx cap add android
       - name: Sync web assets
         run: npx cap sync android
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null || true
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK
