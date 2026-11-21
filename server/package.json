@@ -1,0 +1,9 @@
+{
+  "name": "non-human-brain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "الخادم (المخ) لمساعد AI Unlimited - Non Human: Gemini أولًا ثم موديلات OpenRouter المجانية احتياطي",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

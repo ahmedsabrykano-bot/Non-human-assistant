@@ -54,3 +54,19 @@ cd android && ./gradlew assembleDebug
 - `www/` — التطبيق نفسه (HTML/CSS/JS)
 - `bot/` — بوت التيليجرام (Node.js + Telegraf)
 - `.github/workflows/build-apk.yml` — بيبني الـ APK تلقائيًا على كل push
+
+## السيرفر (المخ) — `server/` (جديد)
+
+سيرفر Node.js بدون أي مكتبات، بيرد على `POST /chat`، وبيجرّب Gemini أولًا (افتراضي `gemini-3.8-flash`) وبعدين موديلات OpenRouter المجانية بالترتيب لحد ما واحد يرد. ده الـ backend الاختياري اللي التطبيق بيتصل بيه من إعداد «سيرفر خاص».
+
+### النشر مجانًا على Render
+1. حساب مجاني على [render.com](https://render.com) → New → Web Service → اربط الريبو ده.
+2. Root directory: `server` — Plan: **Free** (فيه `render.yaml` جاهز).
+3. Environment variables: `GEMINI_API_KEY` (مجاني من AI Studio) واختياري `OPENROUTER_API_KEY`.
+4. خد الرابط زي `https://non-human-brain.onrender.com` وحطّه في التطبيق: إعدادات → «سيرفر خاص» → الرابط + `/chat`.
+
+فحص السيرفر: `GET /health` بيرد `{ok:true,...}`.
+
+## نسخة Native بديلة — `android-app/` (جديد)
+
+نسخة أندرويد native (Java) مبنية ومختبرة: الـ APK جاهز جوه المجلد (`AI-Unlimited-Non-Human-v0.1.0.apk`) ومتفحص بالتوقيع. شات بشخصية «Non Human»، Gemini مباشر أو سيرفر خاص، حفظ المحادثة. دي بديل أخف من نسخة Capacitor — جرّب اللي يعجبك.
