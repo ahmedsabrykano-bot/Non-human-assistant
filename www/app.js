@@ -1,27 +1,281 @@
-// مساعدي — الإصدار 2.0 «Non-Human»
-// شات + ذاكرة + تذكير + توليد صور + موشن فيديو محلي + GitHub — كله على موبايلك.
-// العقل: Gemini أو OpenRouter أو رابط مخصص — والموديلات بتتجرب بالترتيب لحد ما واحد يرد
-// (الموديلات المجانية بتتغير، فالتطبيق بيجرّب البديل تلقائيًا بدل ما يقف).
-// المفتاح والذاكرة بيتحفظوا على الموبايل بس (localStorage) — مفيش سيرفر وسيط.
+// Non Human — Version 3.0
+// Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
+// Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
+// (free models change, so the app tries the next one automatically instead of stopping).
+// Keys and memory stay on the phone only (localStorage) — no middleman server.
+// v3: bilingual UI (EN default + AR toggle), working mic (MediaRecorder + Gemini
+// transcription — Android WebView has no SpeechRecognition), Live talk mode
+// (push-to-talk, half-duplex), chat attachments with Gemini vision, and an image
+// model picker: Pollinations (free) / Nano Banana 2 (Gemini) / GPT Image (OpenAI).
 
 const $ = (id) => document.getElementById(id);
 
+// ---------- i18n ----------
+const I18N = {
+  en: {
+    "status.ready": "Ready — ask me anything",
+    "status.via": "Working via {model}",
+    "nav.chat": "Chat", "nav.create": "Create", "nav.memory": "Memory",
+    "nav.reminders": "Reminders", "nav.live": "Live", "nav.settings": "Settings",
+    "chat.placeholder": "Type your message...",
+    "chat.send": "Send",
+    "chat.friend": "friend",
+    "chat.greeting": "Hi {user} 👋 I'm {name}, your personal assistant — non-human, working only for you. Ask me anything, or say “remember that...” and I'll save it.",
+    "chat.thinking": "Thinking...",
+    "chat.memorySaved": "Got it, saved: «{fact}» ✅",
+    "chat.attachContext": "Attached files",
+    "create.title": "Create — images & video",
+    "create.imgTitle": "Generate an image",
+    "create.imgHint": "Free, no key needed — write the prompt in English for best results.",
+    "create.imgModelLabel": "Image model",
+    "create.model.pollinations": "Pollinations (free)",
+    "create.model.nanobanana": "Nano Banana 2 (Gemini — needs Gemini key)",
+    "create.model.gptimage": "GPT Image (OpenAI — paid key)",
+    "create.imgPromptPh": "e.g. old Cairo alley at night, lanterns, cinematic",
+    "create.style.cinematic": "Cinematic, photorealistic",
+    "create.style.anime": "Anime",
+    "create.style.oil": "Oil painting",
+    "create.style.cyberpunk": "Cyberpunk, neon",
+    "create.style.none": "No style",
+    "create.imgBtn": "Generate image",
+    "create.imgDonePollinations": "Done ✅ — free public service (Pollinations).",
+    "create.imgDoneNano": "Done ✅ — Nano Banana 2 (Gemini).",
+    "create.imgDoneGpt": "Done ✅ — GPT Image (OpenAI).",
+    "create.motionTitle": "Motion video from your photos",
+    "create.motionHint": "Made on your phone — slow cinematic zoom on each photo, exported as a WebM video.",
+    "create.motionBtn": "Make the motion video",
+    "create.motionReady": "Ready ✅ — motion video from your photos, made on your phone.",
+    "create.videoTitle": "AI video",
+    "create.videoHint": "Generated video needs an account and credits — the app opens the service with your account:",
+    "github.hint": "Connect your account from Settings (a token from github.com/settings/tokens with repo scope) — then see your repos and upload files from your phone.",
+    "github.loadBtn": "Show my repos",
+    "github.uploadTitle": "Upload a file to a repo",
+    "github.repoPh": "Repo name",
+    "github.pathPh": "File path e.g. notes/idea.md",
+    "github.contentPh": "File content",
+    "github.uploadBtn": "Upload",
+    "github.needToken": "Put a GitHub token in Settings first (from github.com/settings/tokens — repo scope).",
+    "github.needRepo": "Write the repo name and the file path.",
+    "github.loading": "Fetching repos...",
+    "github.uploading": "Uploading the file...",
+    "github.uploaded": "Uploaded ✅ {repo}/{path}",
+    "github.repos": "{n} repos ✅",
+    "github.error": "Problem: {msg}",
+    "memory.title": "My memory of you",
+    "memory.hint": "These facts are saved on your phone only, and sent with every chat so I remember you. Say “remember that...” in the chat and I'll save it.",
+    "memory.ph": "A new fact about you...",
+    "memory.add": "Save",
+    "memory.clear": "Erase all memory",
+    "memory.empty": "No facts saved yet.",
+    "memory.confirmClear": "Erase all memory?",
+    "rem.title": "Reminders",
+    "rem.hint": "Reminders work while the app is open. In the next version they'll work even when the app is closed.",
+    "rem.textPh": "Remind me to...",
+    "rem.add": "Add",
+    "rem.empty": "No reminders right now.",
+    "rem.needBoth": "Write the reminder and pick a time.",
+    "rem.fired": "Reminder: {text}",
+    "live.title": "Live Talk",
+    "live.hint": "Half-duplex live talk: hold the button, speak, release — and I'll answer out loud. This is live talk, not a full phone call.",
+    "live.ready": "Hold the button and speak.",
+    "live.listening": "Listening...",
+    "live.processing": "Thinking...",
+    "live.needKey": "Live mode needs a Gemini key — add it in Settings (free from aistudio.google.com/apikey).",
+    "live.failed": "Live failed:",
+    "live.end": "End live",
+    "live.you": "You",
+    "mic.needKey": "Voice input needs a Gemini key — add it in Settings (free from aistudio.google.com/apikey).",
+    "mic.unsupported": "This phone/browser can't record audio.",
+    "mic.noMic": "Couldn't access the microphone — allow mic permission and try again.",
+    "mic.recording": "Recording… tap the mic again to stop.",
+    "mic.transcribing": "Transcribing...",
+    "mic.noSpeech": "I didn't catch anything — try again.",
+    "mic.failed": "Voice failed:",
+    "err.noKey": "No API key — go to Settings and paste a free key from {url}.",
+    "err.noBase": "Put your custom API base URL in Settings.",
+    "err.emptyReply": "Empty reply from the model",
+    "err.allModels": "All free models refused right now (maybe temporary overload). Try again in a bit or switch provider in Settings.",
+    "err.problem": "Something went wrong: {msg}",
+    "img.needPrompt": "Write the image description first.",
+    "img.needKeyGemini": "Nano Banana needs your Gemini key — add it in Settings (free from aistudio.google.com/apikey).",
+    "img.needKeyOpenai": "GPT Image needs your OpenAI key — add it in Settings (paid key from platform.openai.com).",
+    "img.generating": "Generating...",
+    "img.failed": "Failed:",
+    "img.pickImage": "Pick at least one image.",
+    "img.motionFailed": "Failed: {msg}",
+    "img.download": "⬇ Download the image",
+    "img.downloadMotion": "⬇ Download the motion video ({n}s)",
+    "settings.title": "Settings",
+    "settings.name": "Assistant name",
+    "settings.userName": "Your name",
+    "settings.userNamePh": "Your name",
+    "settings.lang": "Language",
+    "settings.provider": "AI provider",
+    "settings.providerGemini": "Google Gemini (free)",
+    "settings.providerOpenrouter": "OpenRouter (free)",
+    "settings.providerCustom": "Custom link (your own FreeLLMAPI)",
+    "settings.key": "API key (saved on your phone only)",
+    "settings.keyPh": "Paste the key here",
+    "settings.openaiKey": "OpenAI API key (for GPT Image — paid)",
+    "settings.openaiKeyHint": "GPT Image uses your paid OpenAI key — it is stored only on your phone, never sent anywhere else.",
+    "settings.baseUrl": "Custom base URL (only for “Custom link”)",
+    "settings.ghToken": "GitHub token (for the GitHub tab)",
+    "settings.save": "Save settings",
+    "settings.saved": "Saved ✅",
+    "settings.clearChat": "Erase the conversation",
+    "settings.confirmClearChat": "Erase the conversation?",
+    "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
+    "settings.version": "Version 3.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
+  },
+  ar: {
+    "status.ready": "جاهز — اسألني أي حاجة",
+    "status.via": "شغال عبر {model}",
+    "nav.chat": "محادثة", "nav.create": "إبداع", "nav.memory": "ذاكرة",
+    "nav.reminders": "تذكير", "nav.live": "مباشر", "nav.settings": "إعدادات",
+    "chat.placeholder": "اكتب رسالتك...",
+    "chat.send": "إرسال",
+    "chat.friend": "صديقي",
+    "chat.greeting": "أهلًا يا {user} 👋 أنا {name}، مساعدك الشخصي — غير بشري، شغال ليك انت بس. اسألني أي حاجة، أو قولي «افتكر إن...» عشان أحفظها عنك.",
+    "chat.thinking": "بفكر...",
+    "chat.memorySaved": "تمام، حفظتها: «{fact}» ✅",
+    "chat.attachContext": "ملفات مرفقة",
+    "create.title": "إبداع — صور وفيديو",
+    "create.imgTitle": "توليد صورة",
+    "create.imgHint": "مجاني وبدون مفتاح — اكتب الوصف بالإنجليزي لنتيجة أحسن.",
+    "create.imgModelLabel": "موديل الصور",
+    "create.model.pollinations": "Pollinations (مجاني)",
+    "create.model.nanobanana": "نانو بانانا 2 (Gemini — محتاج مفتاح Gemini)",
+    "create.model.gptimage": "GPT Image (OpenAI — مفتاح مدفوع)",
+    "create.imgPromptPh": "مثال: old Cairo alley at night, lanterns, cinematic",
+    "create.style.cinematic": "سينمائي واقعي",
+    "create.style.anime": "أنمي",
+    "create.style.oil": "لوحة زيتية",
+    "create.style.cyberpunk": "سايبربانك",
+    "create.style.none": "بدون ستايل",
+    "create.imgBtn": "ولّد الصورة",
+    "create.imgDonePollinations": "اتولدت ✅ — خدمة مجانية عامة (Pollinations).",
+    "create.imgDoneNano": "اتولدت ✅ — نانو بانانا 2 (Gemini).",
+    "create.imgDoneGpt": "اتولدت ✅ — GPT Image (OpenAI).",
+    "create.motionTitle": "موشن فيديو من صورك",
+    "create.motionHint": "بيتعمل على موبايلك — زوم سينمائي بطيء على كل صورة، ويتصدّر فيديو WebM.",
+    "create.motionBtn": "اعمل الموشن",
+    "create.motionReady": "جاهز ✅ — فيديو موشن من صورك، متعمل على موبايلك.",
+    "create.videoTitle": "فيديو بالذكاء الاصطناعي",
+    "create.videoHint": "الفيديو المولّد محتاج حساب وكريدت — التطبيق بيفتح لك الخدمة بحسابك:",
+    "github.hint": "اربط حسابك من الإعدادات (توكن من github.com/settings/tokens بصلاحية repo) — بعدها شوف الريبو وارفع ملفات من موبايلك.",
+    "github.loadBtn": "اعرض الريبو بتاعتي",
+    "github.uploadTitle": "ارفع ملف لريبو",
+    "github.repoPh": "اسم الريبو",
+    "github.pathPh": "مسار الملف مثال: notes/idea.md",
+    "github.contentPh": "محتوى الملف",
+    "github.uploadBtn": "ارفع",
+    "github.needToken": "حط توكن GitHub في الإعدادات الأول (من github.com/settings/tokens — صلاحية repo).",
+    "github.needRepo": "اكتب اسم الريبو والمسار.",
+    "github.loading": "بجيب الريبو...",
+    "github.uploading": "ببعت الملف...",
+    "github.uploaded": "اترفع ✅ {repo}/{path}",
+    "github.repos": "{n} ريبو ✅",
+    "github.error": "مشكلة: {msg}",
+    "memory.title": "ذاكرتي عنك",
+    "memory.hint": "الحقائق دي محفوظة على موبايلك بس، وبتتبعت مع كل محادثة عشان أفتكرك. قولي «افتكر إن...» في الشات وأنا أحفظها.",
+    "memory.ph": "حقيقة جديدة عنك...",
+    "memory.add": "احفظ",
+    "memory.clear": "امسح كل الذاكرة",
+    "memory.empty": "لسه مفيش حقائق محفوظة.",
+    "memory.confirmClear": "تمسح كل الذاكرة؟",
+    "rem.title": "التذكير",
+    "rem.hint": "التذكير بيشتغل والتطبيق مفتوح. في النسخة الجاية هيشتغل حتى لو التطبيق مقفول.",
+    "rem.textPh": "فكرني بإيه؟",
+    "rem.add": "ضيف",
+    "rem.empty": "مفيش تذكير حاليًا.",
+    "rem.needBoth": "اكتب التذكير واختار الوقت.",
+    "rem.fired": "تذكير: {text}",
+    "live.title": "مباشر",
+    "live.hint": "كلام مباشر نص-مزدوج: اضغط مطولًا على الزرار، اتكلم، سيبه — وأنا أرد عليك صوت. ده كلام مباشر، مش مكالمة تليفون كاملة.",
+    "live.ready": "اضغط مطولًا على الزرار واتكلم.",
+    "live.listening": "بسمع...",
+    "live.processing": "بفكر...",
+    "live.needKey": "المباشر محتاج مفتاح Gemini — حطه في الإعدادات (مجاني من aistudio.google.com/apikey).",
+    "live.failed": "المباشر فشل:",
+    "live.end": "إنهاء المباشر",
+    "live.you": "أنت",
+    "mic.needKey": "الإدخال الصوتي محتاج مفتاح Gemini — حطه في الإعدادات (مجاني من aistudio.google.com/apikey).",
+    "mic.unsupported": "الموبايل/المتصفح ده مش بيعرف يسجّل صوت.",
+    "mic.noMic": "مش قادر أوصل للميكروفون — اسمح بالميكروفون وجرّب تاني.",
+    "mic.recording": "بسجّل... دوس على الميك تاني عشان توقف.",
+    "mic.transcribing": "بفرّغ الصوت...",
+    "mic.noSpeech": "مسمعتش حاجة — جرّب تاني.",
+    "mic.failed": "الصوت فشل:",
+    "err.noKey": "مفيش مفتاح API — روح الإعدادات وحط مفتاح مجاني من {url}.",
+    "err.noBase": "حط رابط الـ API المخصص في الإعدادات.",
+    "err.emptyReply": "رد فاضي من الموديل",
+    "err.allModels": "كل الموديلات المجانية رفضت دلوقتي (ممكن ضغط مؤقت). جرّب بعد شوية أو غيّر المزود من الإعدادات.",
+    "err.problem": "حصلت مشكلة: {msg}",
+    "img.needPrompt": "اكتب وصف الصورة الأول.",
+    "img.needKeyGemini": "نانو بانانا محتاج مفتاح Gemini بتاعك — حطه في الإعدادات (مجاني من aistudio.google.com/apikey).",
+    "img.needKeyOpenai": "GPT Image محتاج مفتاح OpenAI بتاعك — حطه في الإعدادات (مفتاح مدفوع من platform.openai.com).",
+    "img.generating": "بولّد...",
+    "img.failed": "فشل:",
+    "img.pickImage": "اختار صورة واحدة على الأقل.",
+    "img.motionFailed": "فشل: {msg}",
+    "img.download": "⬇ حمّل الصورة",
+    "img.downloadMotion": "⬇ حمّل فيديو الموشن ({n} ث)",
+    "settings.title": "الإعدادات",
+    "settings.name": "اسم المساعد",
+    "settings.userName": "اسمك",
+    "settings.userNamePh": "اسمك",
+    "settings.lang": "اللغة",
+    "settings.provider": "مزود الذكاء الاصطناعي",
+    "settings.providerGemini": "Google Gemini (مجاني)",
+    "settings.providerOpenrouter": "OpenRouter (مجاني)",
+    "settings.providerCustom": "رابط مخصص (FreeLLMAPI خاص بيك)",
+    "settings.key": "مفتاح الـ API (بيتحفظ على موبايلك بس)",
+    "settings.keyPh": "الصق المفتاح هنا",
+    "settings.openaiKey": "مفتاح OpenAI (لـ GPT Image — مدفوع)",
+    "settings.openaiKeyHint": "GPT Image بيستخدم مفتاح OpenAI المدفوع بتاعك — بيتحفظ على موبايلك بس، ومبيتبعتش لأي حتة تانية.",
+    "settings.baseUrl": "الرابط المخصص (لاختيار «رابط مخصص» فقط)",
+    "settings.ghToken": "توكن GitHub (لتبويب GitHub)",
+    "settings.save": "احفظ الإعدادات",
+    "settings.saved": "اتحفظت ✅",
+    "settings.clearChat": "امسح المحادثة",
+    "settings.confirmClearChat": "تمسح المحادثة؟",
+    "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
+    "settings.version": "الإصدار 3.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
+  },
+};
+
+function t(key, vars) {
+  const lang = (settings && settings.lang) || "en";
+  let s = (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  if (vars) for (const k of Object.keys(vars)) s = s.replaceAll("{" + k + "}", vars[k]);
+  return s;
+}
+
 const DEFAULTS = {
-  name: "مساعدي",
+  name: "Non Human",
   userName: "",
   provider: "gemini",
   key: "",
+  openaiKey: "",
   baseUrl: "",
   voiceOn: true,
   githubToken: "",
+  lang: "en",
 };
 
-// موديلات مجانية — بتتجرب بالترتيب، أول واحد يرد يكسب
+// Free models — tried in order, first one that answers wins
 const PROVIDER_MODELS = {
   gemini: ["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash"],
   openrouter: ["google/gemma-4-26b-a4b-it:free", "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free", "meta-llama/llama-3.3-70b-instruct:free"],
   custom: [],
 };
+
+// Audio-capable Gemini models, tried in order for voice transcription
+const TRANSCRIBE_MODELS = ["gemini-2.5-flash", "gemini-3.1-flash-lite-preview", "gemini-3-flash-preview"];
+// Gemini image model (Nano Banana 2)
+const NANO_BANANA_MODEL = "gemini-2.5-flash-image";
 
 const PROVIDER_BASE = {
   gemini: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -50,21 +304,69 @@ function loadJSON(key, fallback) {
 }
 function saveJSON(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
 
+// The old default name was the Arabic «مساعدي» — in v3 the brand is "Non Human".
+// A custom name the user typed is always respected.
+function displayName() {
+  return (settings.name && settings.name !== "مساعدي") ? settings.name : "Non Human";
+}
+
+// ---------- Language ----------
+function applyLang() {
+  const lang = settings.lang === "ar" ? "ar" : "en";
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  $("langToggle").textContent = lang === "en" ? "عربي" : "EN";
+  $("assistantName").textContent = displayName();
+  $("avatarLetter").textContent = (displayName() || "N").trim()[0];
+  $("statusLine").textContent = t("status.ready");
+  fillSettings();
+  renderHistory();
+  renderMemory();
+  renderReminders();
+}
+$("langToggle").addEventListener("click", () => {
+  settings.lang = settings.lang === "ar" ? "en" : "ar";
+  saveJSON("sabry_settings", settings);
+  applyLang();
+});
+
 // ---------- Tabs ----------
+function switchTab(tabId) {
+  document.querySelectorAll(".bottom-nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+  document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x.id === tabId));
+}
 document.querySelectorAll(".bottom-nav button").forEach((btn) => {
   btn.addEventListener("click", () => {
-    document.querySelectorAll(".bottom-nav button").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
-    btn.classList.add("active");
-    $(btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "tab-live") enterLive();
+    else { if (liveActive) exitLive(true); switchTab(btn.dataset.tab); }
   });
 });
 
 // ---------- Chat ----------
-function addMsg(role, text) {
+function addMsg(role, text, attachments) {
   const div = document.createElement("div");
   div.className = "msg " + role;
-  div.textContent = text;
+  if (text) {
+    const p = document.createElement("div");
+    p.textContent = text;
+    div.appendChild(p);
+  }
+  (attachments || []).forEach((a) => {
+    if (a.dataUrl) {
+      const im = document.createElement("img");
+      im.src = a.dataUrl;
+      im.className = "att-img";
+      im.alt = a.name || "";
+      div.appendChild(im);
+    } else if (a.name) {
+      const sp = document.createElement("div");
+      sp.className = "att-file";
+      sp.textContent = "📎 " + a.name;
+      div.appendChild(sp);
+    }
+  });
   $("chatLog").appendChild(div);
   $("chatLog").scrollTop = $("chatLog").scrollHeight;
   return div;
@@ -72,24 +374,26 @@ function addMsg(role, text) {
 function renderHistory() {
   $("chatLog").innerHTML = "";
   if (!history.length) {
-    addMsg("assistant", "أهلًا يا " + (settings.userName || "صديقي") + " 👋 أنا " + settings.name + "، مساعدك الشخصي — غير بشري، شغال ليك انت بس. اسألني أي حاجة، أو قولي «افتكر إن...» عشان أحفظها عنك.");
+    addMsg("assistant", t("chat.greeting", { user: settings.userName || t("chat.friend"), name: displayName() }));
   } else {
-    history.forEach((m) => addMsg(m.role === "user" ? "user" : "assistant", m.content));
+    history.forEach((m) => addMsg(m.role === "user" ? "user" : "assistant", m.content, m.attachments));
   }
 }
 function speak(text) {
   if (!settings.voiceOn || !("speechSynthesis" in window)) return;
   const clean = text.replace(/[*#`_]/g, "");
+  // Replies are usually Egyptian Arabic; pick the voice from the text itself.
+  const isArabic = /[\u0600-\u06FF]/.test(clean);
   const u = new SpeechSynthesisUtterance(clean);
-  u.lang = "ar-EG";
-  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith("ar"));
+  u.lang = isArabic ? "ar-EG" : "en-US";
+  const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith(isArabic ? "ar" : "en"));
   if (v) u.voice = v;
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
 function systemPrompt() {
   const mem = memory.map((m, i) => (i + 1) + ". " + m).join("\n");
-  return "أنت " + settings.name + "، مساعد ذكاء اصطناعي شخصي لصاحبك " + (settings.userName || "المستخدم") + ". "
+  return "أنت " + displayName() + "، مساعد ذكاء اصطناعي شخصي لصاحبك " + (settings.userName || "المستخدم") + ". "
     + "اتكلم باللهجة المصرية، باختصار وود. رد على السؤال نفسه، ومتخترعش تفاصيل مش متأكد منها. "
     + (mem ? "\nحقائق تعرفها عن صاحبك (من ذاكرتك):\n" + mem : "\nلسه متعرفش حاجة عن صاحبك — اسأله لما يناسب.");
 }
@@ -105,47 +409,96 @@ async function callChat(base, key, model, messages) {
     body: JSON.stringify({ model, messages, temperature: 0.7 }),
   });
   if (!res.ok) {
-    const t = await res.text().catch(() => "");
-    throw new Error(res.status + " " + t.slice(0, 160));
+    const txt = await res.text().catch(() => "");
+    throw new Error(res.status + " " + txt.slice(0, 160));
   }
   const data = await res.json();
   const out = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content || "").trim();
-  if (!out) throw new Error("رد فاضي من الموديل");
+  if (!out) throw new Error(t("err.emptyReply"));
   return out;
+}
+
+// Native Gemini API (generateContent) — used for audio transcription, vision and image gen.
+async function geminiGenerateContent(model, parts, responseModalities) {
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+  const body = { contents: [{ parts }] };
+  if (responseModalities) body.generationConfig = { responseModalities };
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": settings.key },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    throw new Error(res.status + " " + txt.slice(0, 160));
+  }
+  const data = await res.json();
+  return (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+}
+function geminiTextFromParts(parts) {
+  const p = parts.find((x) => typeof x.text === "string" && x.text.trim());
+  return p ? p.text.trim() : "";
 }
 
 async function askLLM(userText) {
   const base = settings.provider === "custom" ? (settings.baseUrl || "").replace(/\/$/, "") : PROVIDER_BASE[settings.provider];
-  if (!settings.key) throw new Error("مفيش مفتاح API — روح الإعدادات وحط مفتاح مجاني من " + (PROVIDER_KEY_URL[settings.provider] || "مزودك") + ".");
-  if (!base) throw new Error("حط رابط الـ API المخصص في الإعدادات.");
+  if (!settings.key) throw new Error(t("err.noKey", { url: PROVIDER_KEY_URL[settings.provider] || "your provider" }));
+  if (!base) throw new Error(t("err.noBase"));
   const models = settings.provider === "custom"
     ? [settings.model || "default"]
     : PROVIDER_MODELS[settings.provider];
-  const messages = [{ role: "system", content: systemPrompt() }, ...history.slice(-20), { role: "user", content: userText }];
+  const cleanHistory = history.slice(-20).map((m) => ({ role: m.role, content: m.content }));
+  const messages = [{ role: "system", content: systemPrompt() }, ...cleanHistory, { role: "user", content: userText }];
   const errors = [];
   for (const model of models) {
     try {
       const reply = await callChat(base, settings.key, model, messages);
-      $("statusLine").textContent = "شغال عبر " + model;
+      $("statusLine").textContent = t("status.via", { model });
       return reply;
     } catch (e) { errors.push(model + ": " + e.message); }
   }
-  throw new Error("كل الموديلات المجانية رفضت دلوقتي (ممكن ضغط مؤقت). جرّب بعد شوية أو غيّر المزود من الإعدادات.\n" + errors.join("\n"));
+  throw new Error(t("err.allModels") + "\n" + errors.join("\n"));
 }
+
+// Vision: send attached images to Gemini as inlineData, with the user's text.
+async function askLLMWithImages(userText, images) {
+  const errors = [];
+  for (const model of PROVIDER_MODELS.gemini) {
+    try {
+      const parts = [{ text: userText || "What do you see in these images? Answer in Egyptian Arabic." }];
+      for (const img of images) {
+        parts.push({ inlineData: { mimeType: img.type || "image/jpeg", data: img.dataUrl.split(",")[1] } });
+      }
+      const outParts = await geminiGenerateContent(model, parts);
+      const reply = geminiTextFromParts(outParts);
+      if (!reply) throw new Error(t("err.emptyReply"));
+      $("statusLine").textContent = t("status.via", { model });
+      return reply;
+    } catch (e) { errors.push(model + ": " + e.message); }
+  }
+  throw new Error(t("err.allModels") + "\n" + errors.join("\n"));
+}
+
+let pendingAttachments = []; // {name, type, dataUrl|null} — images carry a data URL for preview + vision
 
 async function sendMessage(text) {
   text = (text || "").trim();
-  if (!text) return;
-  addMsg("user", text);
-  history.push({ role: "user", content: text });
+  const attachments = pendingAttachments;
+  if (!text && !attachments.length) return;
+  const attMeta = attachments.map((a) => ({ name: a.name, type: a.type }));
+  addMsg("user", text, attachments);
+  history.push({ role: "user", content: text, attachments: attMeta });
   saveJSON("sabry_chat", history);
   $("chatInput").value = "";
+  pendingAttachments = [];
+  renderAttachStrip();
 
-  const memMatch = text.match(/^(افتكر|احفظ|خليك فاكر)\s*(إن|ان|أن)?\s*(.+)/);
+  const memMatch = !attachments.length && (text.match(/^(افتكر|احفظ|خليك فاكر)\s*(إن|ان|أن)?\s*(.+)/)
+    || text.match(/^(remember|remember that|save)\s+(that\s+)?(.+)/i));
   if (memMatch) {
-    const fact = memMatch[3].trim();
+    const fact = (memMatch[3] || memMatch[2] || "").trim();
     if (fact && !memory.includes(fact)) { memory.push(fact); saveJSON("sabry_memories", memory); renderMemory(); }
-    const reply = "تمام، حفظتها: «" + fact + "» ✅";
+    const reply = t("chat.memorySaved", { fact });
     addMsg("assistant", reply);
     history.push({ role: "assistant", content: reply });
     saveJSON("sabry_chat", history);
@@ -153,10 +506,21 @@ async function sendMessage(text) {
     return;
   }
 
-  const typing = addMsg("assistant", "بفكر...");
+  const typing = addMsg("assistant", t("chat.thinking"));
   typing.classList.add("typing");
   try {
-    const reply = await askLLM(text);
+    let reply;
+    const images = attachments.filter((a) => a.dataUrl && a.type.startsWith("image/"));
+    if (images.length && settings.provider === "gemini" && settings.key) {
+      reply = await askLLMWithImages(text, images);
+    } else {
+      let fullText = text;
+      if (attachments.length) {
+        const ctx = "\n[" + t("chat.attachContext") + ": " + attachments.map((a) => a.name + " (" + a.type + ")").join(", ") + "]";
+        fullText = text ? text + ctx : ctx;
+      }
+      reply = await askLLM(fullText);
+    }
     typing.remove();
     addMsg("assistant", reply);
     history.push({ role: "assistant", content: reply });
@@ -164,7 +528,7 @@ async function sendMessage(text) {
     speak(reply);
   } catch (e) {
     typing.remove();
-    const msg = "حصلت مشكلة: " + e.message;
+    const msg = t("err.problem", { msg: e.message });
     addMsg("assistant", msg);
     history.push({ role: "assistant", content: msg });
     saveJSON("sabry_chat", history);
@@ -174,20 +538,144 @@ async function sendMessage(text) {
 $("sendBtn").addEventListener("click", () => sendMessage($("chatInput").value));
 $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage($("chatInput").value); });
 
-// ---------- Voice input ----------
-let recog = null;
-$("micBtn").addEventListener("click", () => {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert("المتصفح ده مش بيدعم الإدخال الصوتي — جرّب Chrome على أندرويد."); return; }
-  if (recog) { recog.stop(); recog = null; $("micBtn").classList.remove("listening"); return; }
-  recog = new SR();
-  recog.lang = "ar-EG";
-  recog.interimResults = false;
-  recog.onresult = (e) => { sendMessage(e.results[0][0].transcript); };
-  recog.onend = () => { recog = null; $("micBtn").classList.remove("listening"); };
-  recog.onerror = () => { recog = null; $("micBtn").classList.remove("listening"); };
-  recog.start();
-  $("micBtn").classList.add("listening");
+// ---------- Attachments (+ button) ----------
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+}
+function renderAttachStrip() {
+  const strip = $("attachStrip");
+  strip.innerHTML = "";
+  if (!pendingAttachments.length) { strip.hidden = true; return; }
+  strip.hidden = false;
+  pendingAttachments.forEach((a, i) => {
+    const chip = document.createElement("div");
+    chip.className = "attach-chip";
+    if (a.dataUrl) {
+      const im = document.createElement("img");
+      im.src = a.dataUrl;
+      im.alt = a.name;
+      chip.appendChild(im);
+    } else {
+      const sp = document.createElement("span");
+      sp.className = "att-file";
+      sp.textContent = "📎 " + a.name;
+      chip.appendChild(sp);
+    }
+    const x = document.createElement("button");
+    x.textContent = "✕";
+    x.addEventListener("click", () => { pendingAttachments.splice(i, 1); renderAttachStrip(); });
+    chip.appendChild(x);
+    strip.appendChild(chip);
+  });
+}
+$("attachBtn").addEventListener("click", () => $("attachInput").click());
+$("attachInput").addEventListener("change", async (e) => {
+  const files = [...e.target.files];
+  for (const f of files) {
+    let dataUrl = null;
+    if (f.type.startsWith("image/")) dataUrl = await fileToDataURL(f).catch(() => null);
+    pendingAttachments.push({ name: f.name, type: f.type || "file", dataUrl });
+  }
+  e.target.value = "";
+  renderAttachStrip();
+});
+
+// ---------- Audio recording (MediaRecorder — works in Android WebView, where
+// SpeechRecognition does not exist) ----------
+let recState = null; // {rec, stream, chunks}
+async function startRecording() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+    throw new Error(t("mic.unsupported"));
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    throw new Error(t("mic.noMic"));
+  }
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
+    .find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch { return false; } }) || "";
+  const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {});
+  const chunks = [];
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.start();
+  recState = { rec, stream, chunks };
+}
+function stopRecording() {
+  return new Promise((resolve) => {
+    const s = recState;
+    recState = null;
+    if (!s) return resolve(null);
+    s.rec.onstop = () => {
+      s.stream.getTracks().forEach((tr) => tr.stop());
+      resolve(new Blob(s.chunks, { type: s.rec.mimeType || "audio/webm" }));
+    };
+    try { s.rec.stop(); }
+    catch { s.stream.getTracks().forEach((tr) => tr.stop()); resolve(null); }
+  });
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",")[1]);
+    r.onerror = reject;
+    r.readAsDataURL(blob);
+  });
+}
+async function transcribeAudio(blob) {
+  const b64 = await blobToBase64(blob);
+  const mime = blob.type || "audio/webm";
+  let lastErr = null;
+  for (const model of TRANSCRIBE_MODELS) {
+    try {
+      const parts = await geminiGenerateContent(model, [
+        { inlineData: { mimeType: mime, data: b64 } },
+        { text: "Transcribe this audio exactly as spoken, in the language spoken (likely Egyptian Arabic). Output only the transcription, no explanations." },
+      ]);
+      const txt = geminiTextFromParts(parts);
+      if (txt) return txt;
+    } catch (e) { lastErr = e; }
+  }
+  throw new Error((lastErr && lastErr.message) || "transcription failed");
+}
+
+// ---------- Voice input (mic button) ----------
+let chatRecording = false;
+$("micBtn").addEventListener("click", async () => {
+  if (chatRecording) {
+    chatRecording = false;
+    $("micBtn").classList.remove("listening");
+    $("statusLine").textContent = t("mic.transcribing");
+    try {
+      const blob = await stopRecording();
+      if (blob && blob.size > 0) {
+        const text = await transcribeAudio(blob);
+        if (text) sendMessage(text);
+        else addMsg("assistant", t("mic.noSpeech"));
+      }
+    } catch (e) {
+      addMsg("assistant", t("mic.failed") + " " + e.message);
+    }
+    $("statusLine").textContent = t("status.ready");
+    return;
+  }
+  if (settings.provider !== "gemini" || !settings.key) {
+    addMsg("assistant", t("mic.needKey"));
+    return;
+  }
+  try {
+    await startRecording();
+    chatRecording = true;
+    $("micBtn").classList.add("listening");
+    $("statusLine").textContent = t("mic.recording");
+  } catch (e) {
+    addMsg("assistant", e.message);
+  }
 });
 $("voiceToggle").addEventListener("click", () => {
   settings.voiceOn = !settings.voiceOn;
@@ -196,11 +684,89 @@ $("voiceToggle").addEventListener("click", () => {
   if (!settings.voiceOn) speechSynthesis.cancel();
 });
 
+// ---------- Live talk (push-to-talk, half-duplex) ----------
+let liveActive = false, liveBusy = false, liveRecording = false;
+function liveAdd(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.textContent = (role === "user" ? t("live.you") : displayName()) + ": " + text;
+  $("liveLog").appendChild(div);
+  $("liveLog").scrollTop = $("liveLog").scrollHeight;
+}
+function enterLive() {
+  liveActive = true;
+  switchTab("tab-live");
+  $("liveIndicator").hidden = false;
+  $("liveStatus").textContent = (settings.provider === "gemini" && settings.key)
+    ? t("live.ready") : t("live.needKey");
+}
+function exitLive(silent) {
+  liveActive = false;
+  if (liveRecording) { liveRecording = false; stopRecording().catch(() => {}); }
+  $("liveMic").classList.remove("recording");
+  $("liveIndicator").hidden = true;
+  speechSynthesis.cancel();
+  if (!silent) switchTab("tab-chat");
+}
+async function liveStart() {
+  if (!liveActive || liveBusy || liveRecording) return;
+  if (settings.provider !== "gemini" || !settings.key) {
+    $("liveStatus").textContent = t("live.needKey");
+    return;
+  }
+  try {
+    await startRecording();
+    liveRecording = true;
+    $("liveMic").classList.add("recording");
+    $("liveStatus").textContent = t("live.listening");
+  } catch (e) {
+    $("liveStatus").textContent = e.message;
+  }
+}
+async function liveStop() {
+  if (!liveRecording) return;
+  liveRecording = false;
+  $("liveMic").classList.remove("recording");
+  liveBusy = true;
+  $("liveStatus").textContent = t("live.processing");
+  try {
+    const blob = await stopRecording();
+    if (!blob || blob.size === 0) {
+      $("liveStatus").textContent = t("live.ready");
+      liveBusy = false;
+      return;
+    }
+    const text = await transcribeAudio(blob);
+    if (!text) {
+      $("liveStatus").textContent = t("mic.noSpeech");
+      liveBusy = false;
+      return;
+    }
+    liveAdd("user", text);
+    const reply = await askLLM(text);
+    liveAdd("assistant", reply);
+    history.push({ role: "user", content: text });
+    history.push({ role: "assistant", content: reply });
+    saveJSON("sabry_chat", history);
+    speak(reply);
+    $("liveStatus").textContent = t("live.ready");
+  } catch (e) {
+    $("liveStatus").textContent = t("live.failed") + " " + e.message;
+  }
+  liveBusy = false;
+}
+$("liveMic").addEventListener("pointerdown", (e) => { e.preventDefault(); liveStart(); });
+$("liveMic").addEventListener("pointerup", (e) => { e.preventDefault(); liveStop(); });
+$("liveMic").addEventListener("pointercancel", () => liveStop());
+$("liveMic").addEventListener("pointerleave", () => liveStop());
+$("liveMic").addEventListener("contextmenu", (e) => e.preventDefault());
+$("endLiveBtn").addEventListener("click", () => exitLive(false));
+
 // ---------- Memory ----------
 function renderMemory() {
   const ul = $("memoryList");
   ul.innerHTML = "";
-  if (!memory.length) ul.innerHTML = "<li>لسه مفيش حقائق محفوظة.</li>";
+  if (!memory.length) ul.innerHTML = "<li>" + t("memory.empty") + "</li>";
   memory.forEach((m, i) => {
     const li = document.createElement("li");
     li.innerHTML = "<span></span><button>✕</button>";
@@ -219,7 +785,7 @@ $("memoryAddBtn").addEventListener("click", () => {
   renderMemory();
 });
 $("clearMemoryBtn").addEventListener("click", () => {
-  if (!confirm("تمسح كل الذاكرة؟")) return;
+  if (!confirm(t("memory.confirmClear"))) return;
   memory = []; saveJSON("sabry_memories", memory); renderMemory();
 });
 
@@ -227,11 +793,11 @@ $("clearMemoryBtn").addEventListener("click", () => {
 function renderReminders() {
   const ul = $("reminderList");
   ul.innerHTML = "";
-  if (!reminders.length) ul.innerHTML = "<li>مفيش تذكير حاليًا.</li>";
+  if (!reminders.length) ul.innerHTML = "<li>" + t("rem.empty") + "</li>";
   reminders.forEach((r, i) => {
     const li = document.createElement("li");
     li.innerHTML = "<span></span><button>✕</button>";
-    li.querySelector("span").textContent = r.text + " — " + new Date(r.time).toLocaleString("ar-EG");
+    li.querySelector("span").textContent = r.text + " — " + new Date(r.time).toLocaleString(settings.lang === "ar" ? "ar-EG" : "en-GB");
     li.querySelector("button").addEventListener("click", () => {
       reminders.splice(i, 1); saveJSON("sabry_reminders", reminders); renderReminders();
     });
@@ -239,10 +805,10 @@ function renderReminders() {
   });
 }
 $("reminderAddBtn").addEventListener("click", () => {
-  const t = $("reminderText").value.trim();
+  const txt = $("reminderText").value.trim();
   const when = $("reminderTime").value;
-  if (!t || !when) { alert("اكتب التذكير واختار الوقت."); return; }
-  reminders.push({ text: t, time: new Date(when).getTime(), done: false });
+  if (!txt || !when) { alert(t("rem.needBoth")); return; }
+  reminders.push({ text: txt, time: new Date(when).getTime(), done: false });
   saveJSON("sabry_reminders", reminders);
   $("reminderText").value = ""; $("reminderTime").value = "";
   renderReminders();
@@ -253,21 +819,15 @@ setInterval(() => {
   reminders.forEach((r) => {
     if (!r.done && r.time <= now) {
       r.done = true; changed = true;
-      alert("تذكير: " + r.text);
-      speak("تذكير: " + r.text);
+      alert(t("rem.fired", { text: r.text }));
+      speak(t("rem.fired", { text: r.text }));
     }
   });
   if (changed) { reminders = reminders.filter((r) => !r.done); saveJSON("sabry_reminders", reminders); renderReminders(); }
 }, 20000);
 
-// ---------- Create: images (free, no key) ----------
-$("imgGenBtn").addEventListener("click", async () => {
-  const prompt = $("imgPrompt").value.trim();
-  if (!prompt) { alert("اكتب وصف الصورة الأول."); return; }
-  const style = $("imgStyle").value;
-  const full = style ? style + ", " + prompt : prompt;
-  const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(full)
-    + "?width=768&height=1024&seed=" + Math.floor(Math.random() * 100000) + "&nologo=true";
+// ---------- Create: images ----------
+function showGeneratedImage(url, prompt) {
   $("imgResult").innerHTML = "";
   const img = document.createElement("img");
   img.src = url;
@@ -275,26 +835,87 @@ $("imgGenBtn").addEventListener("click", async () => {
   img.style.cssText = "width:100%;border-radius:12px;margin-top:10px";
   const link = document.createElement("a");
   link.href = url;
-  link.textContent = "⬇ حمّل الصورة";
+  link.textContent = t("img.download");
   link.download = "sabry-image.jpg";
   link.target = "_blank";
   link.style.cssText = "display:block;text-align:center;margin-top:8px;color:#58a6ff";
   $("imgResult").appendChild(img);
   $("imgResult").appendChild(link);
-  $("imgStatus").textContent = "اتولدت ✅ — خدمة مجانية عامة (Pollinations).";
+}
+$("imgGenBtn").addEventListener("click", async () => {
+  const prompt = $("imgPrompt").value.trim();
+  if (!prompt) { alert(t("img.needPrompt")); return; }
+  const style = $("imgStyle").value;
+  const full = style ? style + ", " + prompt : prompt;
+  const model = $("imgModel").value;
+  $("imgResult").innerHTML = "";
+
+  // Pollinations — free, no key (original flow, untouched)
+  if (model === "pollinations") {
+    const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(full)
+      + "?width=768&height=1024&seed=" + Math.floor(Math.random() * 100000) + "&nologo=true";
+    showGeneratedImage(url, prompt);
+    $("imgStatus").textContent = t("create.imgDonePollinations");
+    return;
+  }
+
+  // Nano Banana 2 — Gemini image generation, uses the saved Gemini key
+  if (model === "nanobanana") {
+    if (settings.provider !== "gemini" || !settings.key) {
+      $("imgStatus").textContent = t("img.needKeyGemini");
+      return;
+    }
+    $("imgStatus").textContent = t("img.generating");
+    try {
+      const parts = await geminiGenerateContent(NANO_BANANA_MODEL, [{ text: full }], ["TEXT", "IMAGE"]);
+      const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
+      if (!imgPart) throw new Error(t("err.emptyReply"));
+      const url = "data:" + (imgPart.inlineData.mimeType || "image/png") + ";base64," + imgPart.inlineData.data;
+      showGeneratedImage(url, prompt);
+      $("imgStatus").textContent = t("create.imgDoneNano");
+    } catch (e) {
+      $("imgStatus").textContent = t("img.failed") + " " + e.message;
+    }
+    return;
+  }
+
+  // GPT Image — OpenAI images API, uses the OpenAI key from Settings (paid)
+  if (model === "gptimage") {
+    if (!settings.openaiKey) {
+      $("imgStatus").textContent = t("img.needKeyOpenai");
+      return;
+    }
+    $("imgStatus").textContent = t("img.generating");
+    try {
+      const res = await fetch("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + settings.openaiKey },
+        body: JSON.stringify({ model: "gpt-image-1", prompt: full, size: "1024x1024" }),
+      });
+      if (!res.ok) throw new Error(res.status + " " + (await res.text()).slice(0, 160));
+      const data = await res.json();
+      const b64 = data.data && data.data[0] && data.data[0].b64_json;
+      if (!b64) throw new Error(t("err.emptyReply"));
+      showGeneratedImage("data:image/png;base64," + b64, prompt);
+      $("imgStatus").textContent = t("create.imgDoneGpt");
+    } catch (e) {
+      $("imgStatus").textContent = t("img.failed") + " " + e.message;
+    }
+    return;
+  }
 });
 
 // ---------- Create: motion video from stills (on-device, free) ----------
 let motionImages = [];
 $("motionFiles").addEventListener("change", (e) => {
   motionImages = [...e.target.files].filter((f) => f.type.startsWith("image/"));
-  $("motionStatus").textContent = motionImages.length + " صورة جاهزة للموشن.";
+  $("motionStatus").textContent = motionImages.length + " " + (settings.lang === "ar" ? "صورة جاهزة للموشن." : "images ready for motion.");
 });
 $("motionBtn").addEventListener("click", async () => {
-  if (motionImages.length < 1) { alert("اختار صورة واحدة على الأقل."); return; }
+  if (motionImages.length < 1) { alert(t("img.pickImage")); return; }
   const btn = $("motionBtn");
   btn.disabled = true;
-  $("motionStatus").textContent = "بعمل الموشن...";
+  $("motionStatus").textContent = t("img.generating");
   try {
     const canvas = document.createElement("canvas");
     canvas.width = 720; canvas.height = 1280;
@@ -305,7 +926,7 @@ $("motionBtn").addEventListener("click", async () => {
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     const done = new Promise((res) => { rec.onstop = res; });
     rec.start();
-    const per = 3; // ثواني لكل صورة
+    const per = 3; // seconds per image
     for (const file of motionImages) {
       const img = await new Promise((res, rej) => {
         const im = new Image();
@@ -316,10 +937,10 @@ $("motionBtn").addEventListener("click", async () => {
       const start = performance.now();
       await new Promise((resolve) => {
         (function frame() {
-          const t = (performance.now() - start) / 1000;
-          if (t >= per) return resolve();
-          const p = t / per;
-          const zoom = 1 + 0.25 * p; // زوم بطيء
+          const tm = (performance.now() - start) / 1000;
+          if (tm >= per) return resolve();
+          const p = tm / per;
+          const zoom = 1 + 0.25 * p; // slow zoom
           const iw = img.width, ih = img.height;
           const scale = Math.max(canvas.width / iw, canvas.height / ih) * zoom;
           const dw = iw * scale, dh = ih * scale;
@@ -337,13 +958,13 @@ $("motionBtn").addEventListener("click", async () => {
     const a = document.createElement("a");
     a.href = url;
     a.download = "sabry-motion.webm";
-    a.textContent = "⬇ حمّل فيديو الموشن (" + motionImages.length * per + " ث)";
+    a.textContent = t("img.downloadMotion", { n: motionImages.length * per });
     a.style.cssText = "display:block;text-align:center;margin-top:8px;color:#58a6ff";
     $("motionResult").innerHTML = "";
     $("motionResult").appendChild(a);
-    $("motionStatus").textContent = "جاهز ✅ — فيديو موشن من صورك، متعمل على موبايلك.";
+    $("motionStatus").textContent = t("create.motionReady");
   } catch (e) {
-    $("motionStatus").textContent = "فشل: " + e.message;
+    $("motionStatus").textContent = t("img.motionFailed", { msg: e.message });
   }
   btn.disabled = false;
 });
@@ -356,17 +977,17 @@ document.querySelectorAll("[data-open]").forEach((b) => {
 // ---------- GitHub ----------
 async function gh(path, method, body) {
   const token = settings.githubToken;
-  if (!token) throw new Error("حط توكن GitHub في الإعدادات الأول (من github.com/settings/tokens — صلاحية repo).");
+  if (!token) throw new Error(t("github.needToken"));
   const res = await fetch("https://api.github.com" + path, {
     method: method || "GET",
     headers: { "Authorization": "Bearer " + token, "Accept": "application/vnd.github+json" },
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error("GitHub رد " + res.status + ": " + (await res.text()).slice(0, 160));
+  if (!res.ok) throw new Error("GitHub " + res.status + ": " + (await res.text()).slice(0, 160));
   return res.json();
 }
 $("ghLoadBtn").addEventListener("click", async () => {
-  $("ghStatus").textContent = "بجيب الريبو...";
+  $("ghStatus").textContent = t("github.loading");
   try {
     const repos = await gh("/user/repos?per_page=100&sort=updated");
     const ul = $("ghRepoList");
@@ -374,59 +995,65 @@ $("ghLoadBtn").addEventListener("click", async () => {
     repos.forEach((r) => {
       const li = document.createElement("li");
       li.innerHTML = "<span></span>";
-      li.querySelector("span").textContent = r.full_name + (r.private ? " (خاص)" : "");
+      li.querySelector("span").textContent = r.full_name + (r.private ? (settings.lang === "ar" ? " (خاص)" : " (private)") : "");
       ul.appendChild(li);
     });
-    $("ghStatus").textContent = repos.length + " ريبو ✅";
-  } catch (e) { $("ghStatus").textContent = "مشكلة: " + e.message; }
+    $("ghStatus").textContent = t("github.repos", { n: repos.length });
+  } catch (e) { $("ghStatus").textContent = t("github.error", { msg: e.message }); }
 });
 $("ghCreateBtn").addEventListener("click", async () => {
   const repo = $("ghRepo").value.trim();
   const path = $("ghPath").value.trim();
   const content = $("ghContent").value;
-  if (!repo || !path) { alert("اكتب اسم الريبو والمسار."); return; }
-  $("ghStatus").textContent = "ببعت الملف...";
+  if (!repo || !path) { alert(t("github.needRepo")); return; }
+  $("ghStatus").textContent = t("github.uploading");
   try {
     const me = await gh("/user");
     const b64 = btoa(unescape(encodeURIComponent(content)));
     await gh("/repos/" + me.login + "/" + repo + "/contents/" + path, "PUT",
       { message: "from Sabry Assistant", content: b64 });
-    $("ghStatus").textContent = "اترفع ✅ " + repo + "/" + path;
-  } catch (e) { $("ghStatus").textContent = "مشكلة: " + e.message; }
+    $("ghStatus").textContent = t("github.uploaded", { repo, path });
+  } catch (e) { $("ghStatus").textContent = t("github.error", { msg: e.message }); }
 });
 
 // ---------- Settings ----------
 function fillSettings() {
   $("setName").value = settings.name;
   $("setUserName").value = settings.userName;
+  $("setLang").value = settings.lang === "ar" ? "ar" : "en";
   $("setProvider").value = settings.provider;
   $("setKey").value = settings.key;
+  $("setOpenaiKey").value = settings.openaiKey || "";
   $("setBaseUrl").value = settings.baseUrl;
   $("setGhToken").value = settings.githubToken;
-  $("assistantName").textContent = settings.name;
-  $("avatarLetter").textContent = (settings.name || "م").trim()[0];
+  $("assistantName").textContent = displayName();
+  $("avatarLetter").textContent = (displayName() || "N").trim()[0];
   $("voiceToggle").textContent = settings.voiceOn ? "🔊" : "🔇";
-  $("keyHint").textContent = "مفتاح مجاني من " + (PROVIDER_KEY_URL[settings.provider] || "مزودك") + " — المفتاح مش بيطلع من موبايلك أبدًا.";
+  $("keyHint").textContent = t("settings.keyHint", { url: PROVIDER_KEY_URL[settings.provider] || "your provider" });
 }
 $("setProvider").addEventListener("change", fillSettings);
+$("setLang").addEventListener("change", () => {
+  settings.lang = $("setLang").value;
+  saveJSON("sabry_settings", settings);
+  applyLang();
+});
 $("saveSettingsBtn").addEventListener("click", () => {
-  settings.name = $("setName").value.trim() || "مساعدي";
+  settings.name = $("setName").value.trim() || "Non Human";
   settings.userName = $("setUserName").value.trim();
+  settings.lang = $("setLang").value;
   settings.provider = $("setProvider").value;
   settings.key = $("setKey").value.trim();
+  settings.openaiKey = $("setOpenaiKey").value.trim();
   settings.baseUrl = $("setBaseUrl").value.trim();
   settings.githubToken = $("setGhToken").value.trim();
   saveJSON("sabry_settings", settings);
-  fillSettings();
-  alert("اتحفظت ✅");
+  applyLang();
+  alert(t("settings.saved"));
 });
 $("clearChatBtn").addEventListener("click", () => {
-  if (!confirm("تمسح المحادثة؟")) return;
+  if (!confirm(t("settings.confirmClearChat"))) return;
   history = []; saveJSON("sabry_chat", history); renderHistory();
 });
 
 // ---------- Boot ----------
-fillSettings();
-renderHistory();
-renderMemory();
-renderReminders();
+applyLang();
