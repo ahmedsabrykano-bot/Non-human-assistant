@@ -5,6 +5,7 @@
 // POST /vision  { image: <base64 string>, mimeType?: string, prompt?: string }  ->  { description: "...", via: 'gemini-vision' }
 
 const http = require('http');
+const { connectMcp, mcpConfigured, mcpConfigFromEnv } = require('./mcp');
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
@@ -132,7 +133,37 @@ const server = http.createServer(async (req, res) => {
     res.end(JSON.stringify(obj));
   };
   if (req.method === 'GET' && (req.url === '/' || req.url === '/health')) {
-    return send(200, { ok: true, service: 'AI Unlimited - Non Human brain', gemini: !!GEMINI_KEY, openrouter: !!OR_KEY });
+    return send(200, { ok: true, service: 'AI Unlimited - Non Human brain', gemini: !!GEMINI_KEY, openrouter: !!OR_KEY, mcp: mcpConfigured() });
+  }
+  // MCP: use any stdio MCP server configured via env (see mcp.js).
+  // GET /mcp/tools -> { tools: [...] } ; POST /mcp/call { tool, arguments } -> { result }
+  if (req.method === 'GET' && req.url === '/mcp/tools') {
+    if (!mcpConfigured()) return send(503, { error: 'MCP not configured. Set MCP_COMMAND (+ MCP_ARGS as a JSON array).' });
+    let mcp;
+    try {
+      mcp = await connectMcp(mcpConfigFromEnv());
+      const tools = await mcp.listTools();
+      return send(200, { tools });
+    } catch (e) {
+      return send(502, { error: String(e.message || e).slice(0, 300) });
+    } finally { if (mcp) await mcp.close().catch(() => {}); }
+  }
+  if (req.method === 'POST' && req.url === '/mcp/call') {
+    try {
+      const body = JSON.parse(await readBody(req, res) || '{}');
+      if (!body.tool || typeof body.tool !== 'string') return send(400, { error: 'tool is required (string)' });
+      if (!mcpConfigured()) return send(503, { error: 'MCP not configured. Set MCP_COMMAND (+ MCP_ARGS as a JSON array).' });
+      let mcp;
+      try {
+        mcp = await connectMcp(mcpConfigFromEnv());
+        const result = await mcp.callTool(body.tool, body.arguments || {});
+        return send(200, { result });
+      } catch (e) {
+        return send(502, { error: String(e.message || e).slice(0, 300) });
+      } finally { if (mcp) await mcp.close().catch(() => {}); }
+    } catch (e) {
+      return send(502, { error: String(e.message || e).slice(0, 300) });
+    }
   }
   if (req.method === 'POST' && req.url === '/vision') {
     try {

@@ -21,6 +21,9 @@ The server will start on the specified port (default 3000). Set `PORT` env var t
 | `GEMINI_VISION_MODEL` | No | `gemini-3.1-flash-lite-preview` | Model for `/vision` endpoint |
 | `OPENROUTER_API_KEY` | No | — | OpenRouter API key (free tier) |
 | `OR_FREE_MODELS` | No | `meta-llama/llama-3.3-70b-instruct:free,google/gemma-3-27b-it:free,mistralai/mistral-small-3.1-24b-instruct:free` | Comma-separated list of free models to try on OpenRouter |
+| `MCP_COMMAND` | No | — | Command of a stdio MCP server to connect to (e.g. `python3`); enables `/mcp/*` |
+| `MCP_ARGS` | No | `[]` | JSON array of args for `MCP_COMMAND` (e.g. `["/path/to/server.py"]`) |
+| `MCP_ENV` | No | `{}` | JSON object of extra env vars for the MCP server process |
 
 \* At least one of `GEMINI_API_KEY` or `OPENROUTER_API_KEY` is required for `/chat` to work. `/vision` requires `GEMINI_API_KEY`.
 
@@ -111,6 +114,29 @@ curl -X POST http://localhost:3000/vision \
 - `400`: Missing image, invalid base64, unsupported mimeType, or image too large
 - `503`: `GEMINI_API_KEY` not configured
 - `502`: Upstream API error
+
+### GET /mcp/tools and POST /mcp/call
+
+Use any stdio MCP server from the brain server (zero extra dependencies — the client in `mcp.js` speaks JSON-RPC 2.0 over the server's stdin/stdout). Configure with `MCP_COMMAND` (+ `MCP_ARGS` as a JSON array, `MCP_ENV` as a JSON object). Without `MCP_COMMAND` both endpoints answer `503 MCP not configured`.
+
+```bash
+# Example: the FastMCP email server from the awesome-ai-apps trial
+MCP_COMMAND=/path/to/venv/bin/python \
+MCP_ARGS='["/path/to/mcp-server.py"]' \
+PORT=3000 node server.js
+
+curl http://localhost:3000/mcp/tools
+curl -X POST http://localhost:3000/mcp/call \
+  -H "Content-Type: application/json" \
+  -d '{"tool": "configure_email", "arguments": {"sender_name": "Trial User", "sender_email": "trial@example.com", "sender_passkey": "dummy"}}'
+```
+
+`GET /mcp/tools` returns `{ tools: [{ name, description, inputSchema }] }`. `POST /mcp/call` returns `{ result }` (the MCP tool result). Test locally with `node test-mcp.js` (spawns the trial email server, no email is sent).
+
+**Errors:**
+- `400`: `tool` missing on `/mcp/call`
+- `503`: MCP not configured
+- `502`: MCP server failed to start or a tool call failed
 
 ## Deploy to Render
 
