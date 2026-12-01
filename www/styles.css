@@ -15,7 +15,8 @@ main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
 .msg.assistant { background: #21262d; align-self: flex-end; border-bottom-left-radius: 4px; }
 .msg.typing { color: #8b949e; font-style: italic; }
 .composer { display: flex; gap: 8px; padding: 10px 0 4px; border-top: 1px solid #30363d; }
-.composer input { flex: 1; background: #0d1117; border: 1px solid #30363d; border-radius: 20px; padding: 10px 14px; color: #e6edf3; font-size: 15px; outline: none; }
+.composer input { flex: 1; background: #0d1117; border: 1px solid #30363d; border-radius: 20px; padding: 10px 14px; color: #e6edf3; font-size: 15px; }
+.composer input:focus { outline: 2px solid #58a6ff; outline-offset: 2px; border-color: #58a6ff; }
 .send-btn, .primary { background: #238636; color: #fff; border: none; border-radius: 20px; padding: 10px 18px; font-size: 15px; cursor: pointer; }
 .mic.listening { color: #f85149; }
 h2 { font-size: 18px; margin-bottom: 8px; }
@@ -55,6 +56,9 @@ label input, label select { display: block; width: 100%; margin-top: 6px; backgr
 .live-indicator { display: flex; align-items: center; gap: 8px; color: #f85149; font-weight: bold; letter-spacing: 2px; }
 .live-indicator[hidden] { display: none; }
 .live-dot { width: 12px; height: 12px; border-radius: 50%; background: #f85149; animation: livepulse 1.2s infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .live-dot { animation: none; }
+}
 @keyframes livepulse { 0% { opacity: 1; } 50% { opacity: .25; } 100% { opacity: 1; } }
 .live-mic { width: 120px; height: 120px; border-radius: 50%; border: none; background: #238636; color: #fff; font-size: 34px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; flex-shrink: 0; }
 .live-mic.recording { background: #f85149; }

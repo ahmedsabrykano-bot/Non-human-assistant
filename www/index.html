@@ -26,7 +26,7 @@
       <button class="icon-btn" id="attachBtn" title="Attach">＋</button>
       <input id="attachInput" type="file" accept="image/*,.pdf,.txt,.md,.doc,.docx" multiple hidden>
       <button class="icon-btn mic" id="micBtn" title="Talk">🎙</button>
-      <input id="chatInput" type="text" placeholder="Type your message..." autocomplete="off" data-i18n-ph="chat.placeholder">
+      <input id="chatInput" type="text" placeholder="Type your message..." autocomplete="off" aria-label="Type your message..." data-i18n-ph="chat.placeholder" data-i18n-aria="chat.placeholder">
       <button class="send-btn" id="sendBtn" data-i18n="chat.send">Send</button>
     </div>
   </section>
@@ -46,7 +46,7 @@
       </select>
     </div>
     <div class="add-memory">
-      <input id="imgPrompt" type="text" placeholder="e.g. old Cairo alley at night, lanterns, cinematic" data-i18n-ph="create.imgPromptPh">
+      <input id="imgPrompt" type="text" placeholder="e.g. old Cairo alley at night, lanterns, cinematic" aria-label="e.g. old Cairo alley at night, lanterns, cinematic" data-i18n-ph="create.imgPromptPh" data-i18n-aria="create.imgPromptPh">
       <select id="imgStyle">
         <option value="cinematic, photorealistic" data-i18n="create.style.cinematic">Cinematic, photorealistic</option>
         <option value="anime style" data-i18n="create.style.anime">Anime</option>
@@ -62,7 +62,7 @@
     <h3 data-i18n="create.motionTitle">Motion video from your photos</h3>
     <p class="hint" data-i18n="create.motionHint">Made on your phone — slow cinematic zoom on each photo, exported as a WebM video.</p>
     <div class="add-memory">
-      <input id="motionFiles" type="file" accept="image/*" multiple>
+      <input id="motionFiles" type="file" accept="image/*" multiple aria-label="Choose photos for the motion video" data-i18n-aria="create.motionFilesLabel">
       <button id="motionBtn" data-i18n="create.motionBtn">Make the motion video</button>
     </div>
     <p class="hint" id="motionStatus"></p>
@@ -88,11 +88,11 @@
     <ul id="ghRepoList" class="memory-list"></ul>
     <h3 data-i18n="github.uploadTitle">Upload a file to a repo</h3>
     <div class="add-memory">
-      <input id="ghRepo" type="text" placeholder="Repo name" data-i18n-ph="github.repoPh">
-      <input id="ghPath" type="text" placeholder="File path e.g. notes/idea.md" data-i18n-ph="github.pathPh">
+      <input id="ghRepo" type="text" placeholder="Repo name" aria-label="Repo name" data-i18n-ph="github.repoPh" data-i18n-aria="github.repoPh">
+      <input id="ghPath" type="text" placeholder="File path e.g. notes/idea.md" aria-label="File path e.g. notes/idea.md" data-i18n-ph="github.pathPh" data-i18n-aria="github.pathPh">
     </div>
     <div class="add-memory">
-      <input id="ghContent" type="text" placeholder="File content" data-i18n-ph="github.contentPh">
+      <input id="ghContent" type="text" placeholder="File content" aria-label="File content" data-i18n-ph="github.contentPh" data-i18n-aria="github.contentPh">
       <button id="ghCreateBtn" data-i18n="github.uploadBtn">Upload</button>
     </div>
   </section>
@@ -102,7 +102,7 @@
     <h2 data-i18n="memory.title">My memory of you</h2>
     <p class="hint" data-i18n="memory.hint">These facts are saved on your phone only, and sent with every chat so I remember you. Say “remember that...” in the chat and I'll save it.</p>
     <div class="add-memory">
-      <input id="memoryInput" type="text" placeholder="A new fact about you..." data-i18n-ph="memory.ph">
+      <input id="memoryInput" type="text" placeholder="A new fact about you..." aria-label="A new fact about you..." data-i18n-ph="memory.ph" data-i18n-aria="memory.ph">
       <button id="memoryAddBtn" data-i18n="memory.add">Save</button>
     </div>
     <ul id="memoryList" class="memory-list"></ul>
@@ -114,8 +114,8 @@
     <h2 data-i18n="rem.title">Reminders</h2>
     <p class="hint" data-i18n="rem.hint">Reminders work while the app is open. In the next version they'll work even when the app is closed.</p>
     <div class="add-memory">
-      <input id="reminderText" type="text" placeholder="Remind me to..." data-i18n-ph="rem.textPh">
-      <input id="reminderTime" type="datetime-local">
+      <input id="reminderText" type="text" placeholder="Remind me to..." aria-label="Remind me to..." data-i18n-ph="rem.textPh" data-i18n-aria="rem.textPh">
+      <input id="reminderTime" type="datetime-local" aria-label="Reminder date and time" data-i18n-aria="rem.timeLabel">
       <button id="reminderAddBtn" data-i18n="rem.add">Add</button>
     </div>
     <ul id="reminderList" class="memory-list"></ul>

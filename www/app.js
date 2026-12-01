@@ -20,9 +20,9 @@ const I18N = {
     "chat.placeholder": "Type your message...",
     "chat.send": "Send",
     "chat.friend": "friend",
-    "chat.greeting": "Hi {user} 👋 I'm {name}, your personal assistant — non-human, working only for you. Ask me anything, or say “remember that...” and I'll save it.",
+    "chat.greeting": "Hi {user}, I'm {name}, your personal assistant — non-human, working only for you. Ask me anything, or say “remember that...” and I'll save it.",
     "chat.thinking": "Thinking...",
-    "chat.memorySaved": "Got it, saved: «{fact}» ✅",
+    "chat.memorySaved": "Got it, saved: «{fact}»",
     "chat.attachContext": "Attached files",
     "create.title": "Create — images & video",
     "create.imgTitle": "Generate an image",
@@ -38,13 +38,14 @@ const I18N = {
     "create.style.cyberpunk": "Cyberpunk, neon",
     "create.style.none": "No style",
     "create.imgBtn": "Generate image",
-    "create.imgDonePollinations": "Done ✅ — free public service (Pollinations).",
-    "create.imgDoneNano": "Done ✅ — Nano Banana 2 (Gemini).",
-    "create.imgDoneGpt": "Done ✅ — GPT Image (OpenAI).",
+    "create.imgDonePollinations": "Done — free public service (Pollinations).",
+    "create.imgDoneNano": "Done — Nano Banana 2 (Gemini).",
+    "create.imgDoneGpt": "Done — GPT Image (OpenAI).",
     "create.motionTitle": "Motion video from your photos",
     "create.motionHint": "Made on your phone — slow cinematic zoom on each photo, exported as a WebM video.",
     "create.motionBtn": "Make the motion video",
-    "create.motionReady": "Ready ✅ — motion video from your photos, made on your phone.",
+    "create.motionReady": "Ready — motion video from your photos, made on your phone.",
+    "create.motionFilesLabel": "Choose photos for the motion video",
     "create.videoTitle": "AI video",
     "create.videoHint": "Generated video needs an account and credits — the app opens the service with your account:",
     "github.hint": "Connect your account from Settings (a token from github.com/settings/tokens with repo scope) — then see your repos and upload files from your phone.",
@@ -58,8 +59,8 @@ const I18N = {
     "github.needRepo": "Write the repo name and the file path.",
     "github.loading": "Fetching repos...",
     "github.uploading": "Uploading the file...",
-    "github.uploaded": "Uploaded ✅ {repo}/{path}",
-    "github.repos": "{n} repos ✅",
+    "github.uploaded": "Uploaded {repo}/{path}",
+    "github.repos": "{n} repos",
     "github.error": "Problem: {msg}",
     "memory.title": "My memory of you",
     "memory.hint": "These facts are saved on your phone only, and sent with every chat so I remember you. Say “remember that...” in the chat and I'll save it.",
@@ -71,6 +72,7 @@ const I18N = {
     "rem.title": "Reminders",
     "rem.hint": "Reminders work while the app is open. In the next version they'll work even when the app is closed.",
     "rem.textPh": "Remind me to...",
+    "rem.timeLabel": "Reminder date and time",
     "rem.add": "Add",
     "rem.empty": "No reminders right now.",
     "rem.needBoth": "Write the reminder and pick a time.",
@@ -95,7 +97,7 @@ const I18N = {
     "err.noBase": "Put your custom API base URL in Settings.",
     "err.emptyReply": "Empty reply from the model",
     "err.allModels": "All free models refused right now (maybe temporary overload). Try again in a bit or switch provider in Settings.",
-    "err.problem": "Something went wrong: {msg}",
+    "err.problem": "That didn't work: {msg}. Try again — if it keeps happening, check your key in Settings.",
     "img.needPrompt": "Write the image description first.",
     "img.needKeyGemini": "Nano Banana needs your Gemini key — add it in Settings (free from aistudio.google.com/apikey).",
     "img.needKeyOpenai": "GPT Image needs your OpenAI key — add it in Settings (paid key from platform.openai.com).",
@@ -103,8 +105,8 @@ const I18N = {
     "img.failed": "Failed:",
     "img.pickImage": "Pick at least one image.",
     "img.motionFailed": "Failed: {msg}",
-    "img.download": "⬇ Download the image",
-    "img.downloadMotion": "⬇ Download the motion video ({n}s)",
+    "img.download": "Download the image",
+    "img.downloadMotion": "Download the motion video ({n}s)",
     "settings.title": "Settings",
     "settings.name": "Assistant name",
     "settings.userName": "Your name",
@@ -121,11 +123,11 @@ const I18N = {
     "settings.baseUrl": "Custom base URL (only for “Custom link”)",
     "settings.ghToken": "GitHub token (for the GitHub tab)",
     "settings.save": "Save settings",
-    "settings.saved": "Saved ✅",
+    "settings.saved": "Saved",
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.1 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -136,9 +138,9 @@ const I18N = {
     "chat.placeholder": "اكتب رسالتك...",
     "chat.send": "إرسال",
     "chat.friend": "صديقي",
-    "chat.greeting": "أهلًا يا {user} 👋 أنا {name}، مساعدك الشخصي — غير بشري، شغال ليك انت بس. اسألني أي حاجة، أو قولي «افتكر إن...» عشان أحفظها عنك.",
+    "chat.greeting": "أهلًا يا {user}، أنا {name}، مساعدك الشخصي — غير بشري، شغال ليك انت بس. اسألني أي حاجة، أو قولي «افتكر إن...» عشان أحفظها عنك.",
     "chat.thinking": "بفكر...",
-    "chat.memorySaved": "تمام، حفظتها: «{fact}» ✅",
+    "chat.memorySaved": "تمام، حفظتها: «{fact}»",
     "chat.attachContext": "ملفات مرفقة",
     "create.title": "إبداع — صور وفيديو",
     "create.imgTitle": "توليد صورة",
@@ -154,13 +156,14 @@ const I18N = {
     "create.style.cyberpunk": "سايبربانك",
     "create.style.none": "بدون ستايل",
     "create.imgBtn": "ولّد الصورة",
-    "create.imgDonePollinations": "اتولدت ✅ — خدمة مجانية عامة (Pollinations).",
-    "create.imgDoneNano": "اتولدت ✅ — نانو بانانا 2 (Gemini).",
-    "create.imgDoneGpt": "اتولدت ✅ — GPT Image (OpenAI).",
+    "create.imgDonePollinations": "اتولدت — خدمة مجانية عامة (Pollinations).",
+    "create.imgDoneNano": "اتولدت — نانو بانانا 2 (Gemini).",
+    "create.imgDoneGpt": "اتولدت — GPT Image (OpenAI).",
     "create.motionTitle": "موشن فيديو من صورك",
     "create.motionHint": "بيتعمل على موبايلك — زوم سينمائي بطيء على كل صورة، ويتصدّر فيديو WebM.",
     "create.motionBtn": "اعمل الموشن",
-    "create.motionReady": "جاهز ✅ — فيديو موشن من صورك، متعمل على موبايلك.",
+    "create.motionReady": "جاهز — فيديو موشن من صورك، متعمل على موبايلك.",
+    "create.motionFilesLabel": "اختار صور للموشن فيديو",
     "create.videoTitle": "فيديو بالذكاء الاصطناعي",
     "create.videoHint": "الفيديو المولّد محتاج حساب وكريدت — التطبيق بيفتح لك الخدمة بحسابك:",
     "github.hint": "اربط حسابك من الإعدادات (توكن من github.com/settings/tokens بصلاحية repo) — بعدها شوف الريبو وارفع ملفات من موبايلك.",
@@ -174,8 +177,8 @@ const I18N = {
     "github.needRepo": "اكتب اسم الريبو والمسار.",
     "github.loading": "بجيب الريبو...",
     "github.uploading": "ببعت الملف...",
-    "github.uploaded": "اترفع ✅ {repo}/{path}",
-    "github.repos": "{n} ريبو ✅",
+    "github.uploaded": "اترفع {repo}/{path}",
+    "github.repos": "{n} ريبو",
     "github.error": "مشكلة: {msg}",
     "memory.title": "ذاكرتي عنك",
     "memory.hint": "الحقائق دي محفوظة على موبايلك بس، وبتتبعت مع كل محادثة عشان أفتكرك. قولي «افتكر إن...» في الشات وأنا أحفظها.",
@@ -187,6 +190,7 @@ const I18N = {
     "rem.title": "التذكير",
     "rem.hint": "التذكير بيشتغل والتطبيق مفتوح. في النسخة الجاية هيشتغل حتى لو التطبيق مقفول.",
     "rem.textPh": "فكرني بإيه؟",
+    "rem.timeLabel": "تاريخ ووقت التذكير",
     "rem.add": "ضيف",
     "rem.empty": "مفيش تذكير حاليًا.",
     "rem.needBoth": "اكتب التذكير واختار الوقت.",
@@ -211,7 +215,7 @@ const I18N = {
     "err.noBase": "حط رابط الـ API المخصص في الإعدادات.",
     "err.emptyReply": "رد فاضي من الموديل",
     "err.allModels": "كل الموديلات المجانية رفضت دلوقتي (ممكن ضغط مؤقت). جرّب بعد شوية أو غيّر المزود من الإعدادات.",
-    "err.problem": "حصلت مشكلة: {msg}",
+    "err.problem": "ما اشتغلتش: {msg}. جرّب تاني — ولو اتكررت، راجع المفتاح في الإعدادات.",
     "img.needPrompt": "اكتب وصف الصورة الأول.",
     "img.needKeyGemini": "نانو بانانا محتاج مفتاح Gemini بتاعك — حطه في الإعدادات (مجاني من aistudio.google.com/apikey).",
     "img.needKeyOpenai": "GPT Image محتاج مفتاح OpenAI بتاعك — حطه في الإعدادات (مفتاح مدفوع من platform.openai.com).",
@@ -219,8 +223,8 @@ const I18N = {
     "img.failed": "فشل:",
     "img.pickImage": "اختار صورة واحدة على الأقل.",
     "img.motionFailed": "فشل: {msg}",
-    "img.download": "⬇ حمّل الصورة",
-    "img.downloadMotion": "⬇ حمّل فيديو الموشن ({n} ث)",
+    "img.download": "حمّل الصورة",
+    "img.downloadMotion": "حمّل فيديو الموشن ({n} ث)",
     "settings.title": "الإعدادات",
     "settings.name": "اسم المساعد",
     "settings.userName": "اسمك",
@@ -237,11 +241,11 @@ const I18N = {
     "settings.baseUrl": "الرابط المخصص (لاختيار «رابط مخصص» فقط)",
     "settings.ghToken": "توكن GitHub (لتبويب GitHub)",
     "settings.save": "احفظ الإعدادات",
-    "settings.saved": "اتحفظت ✅",
+    "settings.saved": "اتحفظت",
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.1 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -317,6 +321,7 @@ function applyLang() {
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
   $("langToggle").textContent = lang === "en" ? "عربي" : "EN";
   $("assistantName").textContent = displayName();
   $("avatarLetter").textContent = (displayName() || "N").trim()[0];
@@ -363,7 +368,7 @@ function addMsg(role, text, attachments) {
     } else if (a.name) {
       const sp = document.createElement("div");
       sp.className = "att-file";
-      sp.textContent = "📎 " + a.name;
+      sp.textContent = a.name;
       div.appendChild(sp);
     }
   });
@@ -563,7 +568,7 @@ function renderAttachStrip() {
     } else {
       const sp = document.createElement("span");
       sp.className = "att-file";
-      sp.textContent = "📎 " + a.name;
+      sp.textContent = a.name;
       chip.appendChild(sp);
     }
     const x = document.createElement("button");
