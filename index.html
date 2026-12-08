@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Non Human</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="avatar" id="avatarLetter">N</div>
+  <div class="header-text">
+    <h1 id="assistantName">Non Human</h1>
+    <span id="statusLine">Ready — ask me anything</span>
+  </div>
+  <button class="lang-btn" id="langToggle" title="Language / اللغة">عربي</button>
+  <button class="icon-btn" id="voiceToggle" title="Sound">🔊</button>
+</header>
+
+<main>
+  <!-- Chat tab -->
+  <section id="tab-chat" class="tab active">
+    <div id="chatLog" class="chat-log"></div>
+    <div class="attach-strip" id="attachStrip" hidden></div>
+    <div class="composer">
+      <button class="icon-btn" id="attachBtn" title="Attach">＋</button>
+      <input id="attachInput" type="file" accept="image/*,.pdf,.txt,.md,.doc,.docx" multiple hidden>
+      <button class="icon-btn mic" id="micBtn" title="Talk">🎙</button>
+      <input id="chatInput" type="text" placeholder="Type your message..." autocomplete="off" aria-label="Type your message..." data-i18n-ph="chat.placeholder" data-i18n-aria="chat.placeholder">
+      <button class="send-btn" id="sendBtn" data-i18n="chat.send">Send</button>
+    </div>
+  </section>
+
+  <!-- Create tab -->
+  <section id="tab-create" class="tab">
+    <h2 data-i18n="create.title">Create — images &amp; video</h2>
+
+    <h3 data-i18n="create.imgTitle">Generate an image</h3>
+    <p class="hint" data-i18n="create.imgHint">Free, no key needed — write the prompt in English for best results.</p>
+    <p class="hint" style="margin-bottom:6px" data-i18n="create.imgModelLabel">Image model</p>
+    <div class="add-memory">
+      <select id="imgModel">
+        <option value="pollinations" data-i18n="create.model.pollinations">Pollinations (free)</option>
+        <option value="nanobanana" data-i18n="create.model.nanobanana">Nano Banana 2 (Gemini — needs Gemini key)</option>
+        <option value="gptimage" data-i18n="create.model.gptimage">GPT Image (OpenAI — paid key)</option>
+      </select>
+    </div>
+    <div class="add-memory">
+      <input id="imgPrompt" type="text" placeholder="e.g. old Cairo alley at night, lanterns, cinematic" aria-label="e.g. old Cairo alley at night, lanterns, cinematic" data-i18n-ph="create.imgPromptPh" data-i18n-aria="create.imgPromptPh">
+      <select id="imgStyle">
+        <option value="cinematic, photorealistic" data-i18n="create.style.cinematic">Cinematic, photorealistic</option>
+        <option value="anime style" data-i18n="create.style.anime">Anime</option>
+        <option value="oil painting, classical art" data-i18n="create.style.oil">Oil painting</option>
+        <option value="cyberpunk, neon" data-i18n="create.style.cyberpunk">Cyberpunk, neon</option>
+        <option value="" data-i18n="create.style.none">No style</option>
+      </select>
+      <button id="imgGenBtn" data-i18n="create.imgBtn">Generate image</button>
+    </div>
+    <p class="hint" id="imgStatus"></p>
+    <div id="imgResult"></div>
+
+    <h3 data-i18n="create.motionTitle">Motion video from your photos</h3>
+    <p class="hint" data-i18n="create.motionHint">Made on your phone — slow cinematic zoom on each photo, exported as a WebM video.</p>
+    <div class="add-memory">
+      <input id="motionFiles" type="file" accept="image/*" multiple aria-label="Choose photos for the motion video" data-i18n-aria="create.motionFilesLabel">
+      <button id="motionBtn" data-i18n="create.motionBtn">Make the motion video</button>
+    </div>
+    <p class="hint" id="motionStatus"></p>
+    <div id="motionResult"></div>
+
+    <h3 data-i18n="create.videoTitle">AI video</h3>
+    <p class="hint" data-i18n="create.videoHint">Generated video needs an account and credits — the app opens the service with your account:</p>
+    <div class="add-memory">
+      <button data-open="https://flow.google.com">Flow / Veo</button>
+      <button data-open="https://runwayml.com">Runway</button>
+      <button data-open="https://klingai.com">Kling</button>
+    </div>
+  </section>
+
+  <!-- GitHub tab -->
+  <section id="tab-github" class="tab">
+    <h2>GitHub</h2>
+    <p class="hint" data-i18n="github.hint">Connect your account from Settings (a token from github.com/settings/tokens with repo scope) — then see your repos and upload files from your phone.</p>
+    <div class="add-memory">
+      <button id="ghLoadBtn" data-i18n="github.loadBtn">Show my repos</button>
+    </div>
+    <p class="hint" id="ghStatus"></p>
+    <ul id="ghRepoList" class="memory-list"></ul>
+    <h3 data-i18n="github.uploadTitle">Upload a file to a repo</h3>
+    <div class="add-memory">
+      <input id="ghRepo" type="text" placeholder="Repo name" aria-label="Repo name" data-i18n-ph="github.repoPh" data-i18n-aria="github.repoPh">
+      <input id="ghPath" type="text" placeholder="File path e.g. notes/idea.md" aria-label="File path e.g. notes/idea.md" data-i18n-ph="github.pathPh" data-i18n-aria="github.pathPh">
+    </div>
+    <div class="add-memory">
+      <input id="ghContent" type="text" placeholder="File content" aria-label="File content" data-i18n-ph="github.contentPh" data-i18n-aria="github.contentPh">
+      <button id="ghCreateBtn" data-i18n="github.uploadBtn">Upload</button>
+    </div>
+  </section>
+
+  <!-- Memory tab -->
+  <section id="tab-memory" class="tab">
+    <h2 data-i18n="memory.title">My memory of you</h2>
+    <p class="hint" data-i18n="memory.hint">These facts are saved on your phone only, and sent with every chat so I remember you. Say “remember that...” in the chat and I'll save it.</p>
+    <div class="add-memory">
+      <input id="memoryInput" type="text" placeholder="A new fact about you..." aria-label="A new fact about you..." data-i18n-ph="memory.ph" data-i18n-aria="memory.ph">
+      <button id="memoryAddBtn" data-i18n="memory.add">Save</button>
+    </div>
+    <ul id="memoryList" class="memory-list"></ul>
+    <button class="danger" id="clearMemoryBtn" data-i18n="memory.clear">Erase all memory</button>
+  </section>
+
+  <!-- Reminders tab -->
+  <section id="tab-reminders" class="tab">
+    <h2 data-i18n="rem.title">Reminders</h2>
+    <p class="hint" data-i18n="rem.hint">Reminders work even when the app is closed — you'll get a notification at the right time.</p>
+    <p class="hint" id="notifStatus"></p>
+    <div class="add-memory">
+      <button id="notifEnableBtn" data-i18n="rem.enableNotif">Turn on notifications</button>
+    </div>
+    <div class="add-memory">
+      <input id="reminderText" type="text" placeholder="Remind me to..." aria-label="Remind me to..." data-i18n-ph="rem.textPh" data-i18n-aria="rem.textPh">
+      <input id="reminderTime" type="datetime-local" aria-label="Reminder date and time" data-i18n-aria="rem.timeLabel">
+      <button id="reminderAddBtn" data-i18n="rem.add">Add</button>
+    </div>
+    <p class="hint" id="remConfirm"></p>
+    <ul id="reminderList" class="memory-list"></ul>
+  </section>
+
+  <!-- Live tab -->
+  <section id="tab-live" class="tab">
+    <h2 data-i18n="live.title">Live Talk</h2>
+    <p class="hint" data-i18n="live.hint">Half-duplex live talk: hold the button, speak, release — and I'll answer out loud. This is live talk, not a full phone call.</p>
+    <div class="live-wrap">
+      <div class="live-indicator" id="liveIndicator" hidden><span class="live-dot"></span><span>LIVE</span></div>
+      <button class="live-mic" id="liveMic">🎙</button>
+      <p class="hint" id="liveStatus"></p>
+      <div id="liveLog" class="chat-log live-log"></div>
+      <button class="danger" id="endLiveBtn" data-i18n="live.end">End live</button>
+    </div>
+  </section>
+
+  <!-- Settings tab -->
+  <section id="tab-settings" class="tab">
+    <h2 data-i18n="settings.title">Settings</h2>
+    <label><span data-i18n="settings.name">Assistant name</span>
+      <input id="setName" type="text" placeholder="e.g. Non Human">
+    </label>
+    <label><span data-i18n="settings.userName">Your name</span>
+      <input id="setUserName" type="text" placeholder="Your name" data-i18n-ph="settings.userNamePh">
+    </label>
+    <label><span data-i18n="settings.lang">Language</span>
+      <select id="setLang">
+        <option value="en">English</option>
+        <option value="ar">العربية</option>
+      </select>
+    </label>
+    <label><span data-i18n="settings.provider">AI provider</span>
+      <select id="setProvider">
+        <option value="gemini" data-i18n="settings.providerGemini">Google Gemini (free)</option>
+        <option value="openrouter" data-i18n="settings.providerOpenrouter">OpenRouter (free)</option>
+        <option value="custom" data-i18n="settings.providerCustom">Custom link (your own FreeLLMAPI)</option>
+      </select>
+    </label>
+    <label><span data-i18n="settings.key">API key (saved on your phone only)</span>
+      <input id="setKey" type="password" placeholder="Paste the key here" data-i18n-ph="settings.keyPh">
+    </label>
+    <p class="hint" id="keyHint"></p>
+    <label><span data-i18n="settings.openaiKey">OpenAI API key (for GPT Image — paid)</span>
+      <input id="setOpenaiKey" type="password" placeholder="sk-...">
+    </label>
+    <p class="hint" data-i18n="settings.openaiKeyHint">GPT Image uses your paid OpenAI key — it is stored only on your phone, never sent anywhere else.</p>
+    <label><span data-i18n="settings.baseUrl">Custom base URL (only for “Custom link”)</span>
+      <input id="setBaseUrl" type="text" placeholder="https://example.com/v1">
+    </label>
+    <label><span data-i18n="settings.ghToken">GitHub token (for the GitHub tab)</span>
+      <input id="setGhToken" type="password" placeholder="ghp_...">
+    </label>
+    <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
+    <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
+    <p class="hint small" data-i18n="settings.version">Version 3.2.1 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button data-tab="tab-chat" class="active" data-i18n="nav.chat">Chat</button>
+  <button data-tab="tab-create" data-i18n="nav.create">Create</button>
+  <button data-tab="tab-github">GitHub</button>
+  <button data-tab="tab-memory" data-i18n="nav.memory">Memory</button>
+  <button data-tab="tab-reminders" data-i18n="nav.reminders">Reminders</button>
+  <button data-tab="tab-live" data-i18n="nav.live">Live</button>
+  <button data-tab="tab-settings" data-i18n="nav.settings">Settings</button>
+</nav>
+
+<script src="app.js"></script>
+</body>
+</html>
