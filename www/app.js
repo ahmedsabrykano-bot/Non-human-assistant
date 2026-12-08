@@ -1,4 +1,4 @@
-// Non Human — Version 3.3.0
+// Non Human — Version 3.4.0
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -147,7 +147,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.3.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.4.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -278,7 +278,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.3.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.4.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -433,8 +433,45 @@ function renderHistory() {
     history.forEach((m) => addMsg(m.role === "user" ? "user" : "assistant", m.content, m.voice ? [{ voice: m.voice }] : m.attachments));
   }
 }
+// ---------- Live avatar (v3.4) ----------
+// The header avatar is a living face: eyes that wander and blink, a mouth
+// that moves while the assistant speaks. Pure CSS/JS — no dependencies,
+// works in Android WebView and plain browsers. The letter badge keeps the
+// assistant's identity (same id="avatarLetter" the name code already updates).
+const avatarEl = $("avatarFace");
+const avatarPupils = Array.from(document.querySelectorAll("#avatarFace .pupil"));
+const avatarReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function avatarGaze() {
+  if (avatarReducedMotion || document.hidden) return;
+  // Mostly small glances; sometimes a wide look left/right ("looking around").
+  const wide = Math.random() < 0.25;
+  const x = wide ? (Math.random() < 0.5 ? -3 : 3) : (Math.random() * 4 - 2);
+  const y = Math.random() * 3 - 1.5;
+  avatarPupils.forEach((p) => { p.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)"; });
+}
+let avatarGazeTimer = null;
+function startAvatarGaze() {
+  if (avatarReducedMotion || avatarGazeTimer) return;
+  const step = () => { avatarGaze(); avatarGazeTimer = setTimeout(step, 1800 + Math.random() * 2700); };
+  avatarGazeTimer = setTimeout(step, 1200);
+}
+let avatarSpeakingWatch = null;
+function setAvatarSpeaking(on) {
+  if (!avatarEl) return;
+  avatarEl.classList.toggle("speaking", !!on);
+  if (avatarSpeakingWatch) { clearInterval(avatarSpeakingWatch); avatarSpeakingWatch = null; }
+  // Safety net: some WebViews never fire utterance events — poll until
+  // speech actually stops, so the mouth never gets stuck open.
+  if (on && "speechSynthesis" in window) {
+    avatarSpeakingWatch = setInterval(() => {
+      if (!speechSynthesis.speaking) setAvatarSpeaking(false);
+    }, 500);
+  }
+}
+startAvatarGaze();
+
 function speak(text) {
-  if (!settings.voiceOn || !("speechSynthesis" in window)) return;
+  if (!settings.voiceOn || !("speechSynthesis" in window)) { setAvatarSpeaking(false); return; }
   const clean = text.replace(/[*#`_]/g, "");
   // Replies are usually Egyptian Arabic; pick the voice from the text itself.
   const isArabic = /[\u0600-\u06FF]/.test(clean);
@@ -443,7 +480,11 @@ function speak(text) {
   const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith(isArabic ? "ar" : "en"));
   if (v) u.voice = v;
   speechSynthesis.cancel();
+  setAvatarSpeaking(false);
+  u.onend = () => setAvatarSpeaking(false);
+  u.onerror = () => setAvatarSpeaking(false);
   speechSynthesis.speak(u);
+  setAvatarSpeaking(true);
 }
 function systemPrompt() {
   const mem = memory.map((m, i) => (i + 1) + ". " + m).join("\n");
@@ -864,7 +905,7 @@ $("voiceToggle").addEventListener("click", () => {
   settings.voiceOn = !settings.voiceOn;
   saveJSON("sabry_settings", settings);
   $("voiceToggle").textContent = settings.voiceOn ? "🔊" : "🔇";
-  if (!settings.voiceOn) speechSynthesis.cancel();
+  if (!settings.voiceOn) { speechSynthesis.cancel(); setAvatarSpeaking(false); }
 });
 
 // ---------- Live talk (push-to-talk, half-duplex) ----------
@@ -889,6 +930,7 @@ function exitLive(silent) {
   $("liveMic").classList.remove("recording");
   $("liveIndicator").hidden = true;
   speechSynthesis.cancel();
+  setAvatarSpeaking(false);
   if (!silent) switchTab("tab-chat");
 }
 async function liveStart() {

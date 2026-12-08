@@ -8,7 +8,14 @@
 </head>
 <body>
 <header class="app-header">
-  <div class="avatar" id="avatarLetter">N</div>
+  <div class="avatar" id="avatarFace" role="img" aria-label="Non Human avatar">
+    <span class="avatar-eyes">
+      <span class="eye"><span class="pupil"></span></span>
+      <span class="eye"><span class="pupil"></span></span>
+    </span>
+    <span class="avatar-mouth"></span>
+    <span class="avatar-letter" id="avatarLetter">N</span>
+  </div>
   <div class="header-text">
     <h1 id="assistantName">Non Human</h1>
     <span id="statusLine">Ready — ask me anything</span>
@@ -178,7 +185,7 @@
     </label>
     <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
     <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
-    <p class="hint small" data-i18n="settings.version">Version 3.3.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.version">Version 3.4.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
     <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
   </section>
 </main>
