@@ -1,4 +1,4 @@
-// Non Human — Version 3.2
+// Non Human — Version 3.2.1
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -138,7 +138,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.2 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.2.1 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -264,7 +264,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.2 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.2.1 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -1182,7 +1182,15 @@ function fillSettings() {
   $("voiceToggle").textContent = settings.voiceOn ? "🔊" : "🔇";
   $("keyHint").textContent = t("settings.keyHint", { url: PROVIDER_KEY_URL[settings.provider] || "your provider" });
 }
-$("setProvider").addEventListener("change", fillSettings);
+$("setProvider").addEventListener("change", () => {
+  // v3.2.1 fix: the old handler called fillSettings() here, which reset the
+  // dropdown back to the SAVED provider — so tapping OpenRouter snapped
+  // straight back to Gemini and the choice never stuck. Save immediately
+  // (like the language select) and update only the key hint.
+  settings.provider = $("setProvider").value;
+  saveJSON("sabry_settings", settings);
+  $("keyHint").textContent = t("settings.keyHint", { url: PROVIDER_KEY_URL[settings.provider] || "your provider" });
+});
 $("setLang").addEventListener("change", () => {
   settings.lang = $("setLang").value;
   saveJSON("sabry_settings", settings);
