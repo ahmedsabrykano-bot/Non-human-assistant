@@ -1,4 +1,4 @@
-// Non Human — Version 3.0
+// Non Human — Version 3.2
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -7,6 +7,9 @@
 // transcription — Android WebView has no SpeechRecognition), Live talk mode
 // (push-to-talk, half-duplex), chat attachments with Gemini vision, and an image
 // model picker: Pollinations (free) / Nano Banana 2 (Gemini) / GPT Image (OpenAI).
+// v3.2: background reminders — @capacitor/local-notifications schedules a
+// system notification, so reminders fire even when the app is closed
+// (Android permission is asked the first time you add one).
 
 const $ = (id) => document.getElementById(id);
 
@@ -70,13 +73,21 @@ const I18N = {
     "memory.empty": "No facts saved yet.",
     "memory.confirmClear": "Erase all memory?",
     "rem.title": "Reminders",
-    "rem.hint": "Reminders work while the app is open. In the next version they'll work even when the app is closed.",
+    "rem.hint": "Reminders work even when the app is closed — you'll get a notification at the right time.",
     "rem.textPh": "Remind me to...",
     "rem.timeLabel": "Reminder date and time",
     "rem.add": "Add",
     "rem.empty": "No reminders right now.",
     "rem.needBoth": "Write the reminder and pick a time.",
     "rem.fired": "Reminder: {text}",
+    "rem.notifStatus": "Notifications: {status}",
+    "rem.notifOn": "on — reminders will fire even when the app is closed",
+    "rem.notifOff": "off — reminders only work while the app is open",
+    "rem.notifUnsupported": "not available here — reminders only work while the app is open",
+    "rem.enableNotif": "Turn on notifications",
+    "rem.notifDenied": "Notifications are blocked — allow them in the phone's app settings, then come back.",
+    "rem.notifScheduled": "Reminder set — you'll be notified even if the app is closed.",
+    "rem.notifTitle": "Non Human",
     "live.title": "Live Talk",
     "live.hint": "Half-duplex live talk: hold the button, speak, release — and I'll answer out loud. This is live talk, not a full phone call.",
     "live.ready": "Hold the button and speak.",
@@ -127,7 +138,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.1 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.2 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -188,13 +199,21 @@ const I18N = {
     "memory.empty": "لسه مفيش حقائق محفوظة.",
     "memory.confirmClear": "تمسح كل الذاكرة؟",
     "rem.title": "التذكير",
-    "rem.hint": "التذكير بيشتغل والتطبيق مفتوح. في النسخة الجاية هيشتغل حتى لو التطبيق مقفول.",
+    "rem.hint": "التذكير بيشتغل حتى لو التطبيق مقفول — هيوصلك إشعار في وقته.",
     "rem.textPh": "فكرني بإيه؟",
     "rem.timeLabel": "تاريخ ووقت التذكير",
     "rem.add": "ضيف",
     "rem.empty": "مفيش تذكير حاليًا.",
     "rem.needBoth": "اكتب التذكير واختار الوقت.",
     "rem.fired": "تذكير: {text}",
+    "rem.notifStatus": "الإشعارات: {status}",
+    "rem.notifOn": "شغالة — التذكير هيوصلك حتى لو التطبيق مقفول",
+    "rem.notifOff": "مقفولة — التذكير بيشتغل والتطبيق مفتوح بس",
+    "rem.notifUnsupported": "مش متاحة هنا — التذكير بيشتغل والتطبيق مفتوح بس",
+    "rem.enableNotif": "شغّل الإشعارات",
+    "rem.notifDenied": "الإشعارات محظورة — اسمح بيها من إعدادات التطبيق في الموبايل، وبعدين ارجع.",
+    "rem.notifScheduled": "اتظبط التذكير — هيوصلك إشعار حتى لو التطبيق مقفول.",
+    "rem.notifTitle": "Non Human",
     "live.title": "مباشر",
     "live.hint": "كلام مباشر نص-مزدوج: اضغط مطولًا على الزرار، اتكلم، سيبه — وأنا أرد عليك صوت. ده كلام مباشر، مش مكالمة تليفون كاملة.",
     "live.ready": "اضغط مطولًا على الزرار واتكلم.",
@@ -245,7 +264,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.1 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.2 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -794,6 +813,117 @@ $("clearMemoryBtn").addEventListener("click", () => {
   memory = []; saveJSON("sabry_memories", memory); renderMemory();
 });
 
+// ---------- Background notifications (v3.2) ----------
+// @capacitor/local-notifications — a reminder is also scheduled as a system
+// notification, so it fires even when the app is closed. On a plain browser
+// (no Capacitor bridge) the plugin is unavailable and reminders fall back
+// to the in-app check below.
+let _lnPlugin = null;       // cached plugin proxy (null when unavailable)
+let _lnChecked = false;     // whether we already probed for the plugin
+let notifState = "unknown"; // "on" | "off" | "denied" | "unsupported" | "unknown"
+
+function getLocalNotifications() {
+  if (_lnChecked) return _lnPlugin;
+  _lnChecked = true;
+  try {
+    const cap = window.Capacitor;
+    if (!cap) return null;
+    if (cap.Plugins && cap.Plugins.LocalNotifications) { _lnPlugin = cap.Plugins.LocalNotifications; return _lnPlugin; }
+    if (cap.registerPlugin) { _lnPlugin = cap.registerPlugin("LocalNotifications"); return _lnPlugin; }
+  } catch (e) { /* no native bridge — in-app reminders only */ }
+  return null;
+}
+
+async function refreshNotifState() {
+  const ln = getLocalNotifications();
+  if (!ln) { notifState = "unsupported"; }
+  else {
+    try {
+      const p = await ln.checkPermissions();
+      const d = (p && p.display) || "";
+      notifState = d === "granted" ? "on" : d === "denied" ? "denied" : "off";
+    } catch (e) { notifState = "off"; }
+  }
+  const el = $("notifStatus");
+  if (el) {
+    const key = notifState === "on" ? "rem.notifOn"
+      : notifState === "denied" ? "rem.notifDenied"
+      : notifState === "unsupported" ? "rem.notifUnsupported" : "rem.notifOff";
+    el.textContent = t("rem.notifStatus", { status: t(key) });
+  }
+  const btn = $("notifEnableBtn");
+  if (btn) btn.style.display = (notifState === "on") ? "none" : "";
+  return notifState;
+}
+
+async function ensureNotifPermission() {
+  const ln = getLocalNotifications();
+  if (!ln) return false;
+  try {
+    const p = await ln.requestPermissions();
+    await refreshNotifState();
+    return (p && p.display) === "granted";
+  } catch (e) { await refreshNotifState(); return false; }
+}
+
+async function scheduleLocalNotification(r) {
+  const ln = getLocalNotifications();
+  if (!ln) return false;
+  try {
+    await ln.schedule({
+      notifications: [{
+        id: r.id,
+        title: t("rem.notifTitle"),
+        body: r.text,
+        schedule: { at: new Date(r.time).toISOString(), allowWhileIdle: true },
+      }],
+    });
+    return true;
+  } catch (e) { return false; }
+}
+
+async function cancelLocalNotification(id) {
+  const ln = getLocalNotifications();
+  if (!ln || id == null) return;
+  try { await ln.cancel({ notifications: [{ id }] }); } catch (e) { /* ignore */ }
+}
+
+function nextReminderId() {
+  let n = 0;
+  try { n = parseInt(localStorage.getItem("sabry_reminder_next_id") || "0", 10) || 0; } catch (e) { n = 0; }
+  n += 1;
+  try { localStorage.setItem("sabry_reminder_next_id", String(n)); } catch (e) { /* ignore */ }
+  return n;
+}
+
+// Give old (v3.1) reminders an id and re-schedule every pending one.
+// Same id = the system notification is overwritten, not duplicated.
+async function reschedulePendingReminders() {
+  let migrated = false;
+  reminders.forEach((r) => { if (typeof r.id !== "number") { r.id = nextReminderId(); migrated = true; } });
+  if (migrated) saveJSON("sabry_reminders", reminders);
+  if (notifState !== "on") return;
+  const now = Date.now();
+  for (const r of reminders) {
+    if (!r.done && r.time > now) await scheduleLocalNotification(r);
+  }
+}
+
+// Tapping a fired notification opens the app — mark that reminder done.
+function watchNotificationTaps() {
+  const ln = getLocalNotifications();
+  if (!ln || typeof ln.addListener !== "function") return;
+  try {
+    ln.addListener("localNotificationActionPerformed", (ev) => {
+      const id = ev && ev.notification && ev.notification.id;
+      if (id == null) return;
+      reminders = reminders.filter((r) => r.id !== id);
+      saveJSON("sabry_reminders", reminders);
+      renderReminders();
+    });
+  } catch (e) { /* listener is optional */ }
+}
+
 // ---------- Reminders ----------
 function renderReminders() {
   const ul = $("reminderList");
@@ -804,19 +934,34 @@ function renderReminders() {
     li.innerHTML = "<span></span><button>✕</button>";
     li.querySelector("span").textContent = r.text + " — " + new Date(r.time).toLocaleString(settings.lang === "ar" ? "ar-EG" : "en-GB");
     li.querySelector("button").addEventListener("click", () => {
+      cancelLocalNotification(r.id);
       reminders.splice(i, 1); saveJSON("sabry_reminders", reminders); renderReminders();
     });
     ul.appendChild(li);
   });
+  refreshNotifState();
 }
-$("reminderAddBtn").addEventListener("click", () => {
+$("notifEnableBtn").addEventListener("click", async () => {
+  const ok = await ensureNotifPermission();
+  if (ok) reschedulePendingReminders();
+});
+$("reminderAddBtn").addEventListener("click", async () => {
   const txt = $("reminderText").value.trim();
   const when = $("reminderTime").value;
   if (!txt || !when) { alert(t("rem.needBoth")); return; }
-  reminders.push({ text: txt, time: new Date(when).getTime(), done: false });
+  const r = { id: nextReminderId(), text: txt, time: new Date(when).getTime(), done: false };
+  reminders.push(r);
   saveJSON("sabry_reminders", reminders);
   $("reminderText").value = ""; $("reminderTime").value = "";
   renderReminders();
+  const confirmEl = $("remConfirm");
+  if (getLocalNotifications()) {
+    if (notifState !== "on") await ensureNotifPermission();
+    if (notifState === "on") {
+      const ok = await scheduleLocalNotification(r);
+      if (confirmEl) confirmEl.textContent = ok ? t("rem.notifScheduled") : "";
+    } else if (confirmEl) { confirmEl.textContent = t("rem.notifDenied"); }
+  }
 });
 setInterval(() => {
   const now = Date.now();
@@ -824,6 +969,7 @@ setInterval(() => {
   reminders.forEach((r) => {
     if (!r.done && r.time <= now) {
       r.done = true; changed = true;
+      cancelLocalNotification(r.id);
       alert(t("rem.fired", { text: r.text }));
       speak(t("rem.fired", { text: r.text }));
     }
@@ -1062,3 +1208,8 @@ $("clearChatBtn").addEventListener("click", () => {
 
 // ---------- Boot ----------
 applyLang();
+
+// v3.2: background reminders — heal old reminders and re-schedule them
+// as system notifications (same ids, so nothing duplicates).
+refreshNotifState().then(() => reschedulePendingReminders()).catch(() => {});
+watchNotificationTaps();

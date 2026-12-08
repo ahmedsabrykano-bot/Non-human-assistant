@@ -112,12 +112,17 @@
   <!-- Reminders tab -->
   <section id="tab-reminders" class="tab">
     <h2 data-i18n="rem.title">Reminders</h2>
-    <p class="hint" data-i18n="rem.hint">Reminders work while the app is open. In the next version they'll work even when the app is closed.</p>
+    <p class="hint" data-i18n="rem.hint">Reminders work even when the app is closed — you'll get a notification at the right time.</p>
+    <p class="hint" id="notifStatus"></p>
+    <div class="add-memory">
+      <button id="notifEnableBtn" data-i18n="rem.enableNotif">Turn on notifications</button>
+    </div>
     <div class="add-memory">
       <input id="reminderText" type="text" placeholder="Remind me to..." aria-label="Remind me to..." data-i18n-ph="rem.textPh" data-i18n-aria="rem.textPh">
       <input id="reminderTime" type="datetime-local" aria-label="Reminder date and time" data-i18n-aria="rem.timeLabel">
       <button id="reminderAddBtn" data-i18n="rem.add">Add</button>
     </div>
+    <p class="hint" id="remConfirm"></p>
     <ul id="reminderList" class="memory-list"></ul>
   </section>
 
@@ -172,7 +177,7 @@
     </label>
     <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
     <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
-    <p class="hint small" data-i18n="settings.version">Version 3.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.version">Version 3.2 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
     <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
   </section>
 </main>
