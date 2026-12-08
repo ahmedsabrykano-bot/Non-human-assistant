@@ -1,4 +1,4 @@
-// Non Human — Version 3.2.1
+// Non Human — Version 3.4.0
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -10,6 +10,10 @@
 // v3.2: background reminders — @capacitor/local-notifications schedules a
 // system notification, so reminders fire even when the app is closed
 // (Android permission is asked the first time you add one).
+// v3.3: voice notes in chat — record a voice message (⏺ button), it stays in
+// the chat as a playable audio bubble; audio bytes live in IndexedDB so the
+// note survives app restarts. Transcribed + answered when a Gemini key is set;
+// without a key the note is still saved and playable.
 
 const $ = (id) => document.getElementById(id);
 
@@ -104,6 +108,11 @@ const I18N = {
     "mic.transcribing": "Transcribing...",
     "mic.noSpeech": "I didn't catch anything — try again.",
     "mic.failed": "Voice failed:",
+    "vn.title": "Voice note",
+    "vn.recording": "Recording voice note… tap again to stop.",
+    "vn.noKey": "Voice note saved — add a Gemini key in Settings to transcribe it and get a reply.",
+    "vn.failed": "Voice note failed:",
+    "vn.noStorage": "Couldn't save the voice note on this device — it will only play until you close the app.",
     "err.noKey": "No API key — go to Settings and paste a free key from {url}.",
     "err.noBase": "Put your custom API base URL in Settings.",
     "err.emptyReply": "Empty reply from the model",
@@ -138,7 +147,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.2.1 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.4.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -230,6 +239,11 @@ const I18N = {
     "mic.transcribing": "بفرّغ الصوت...",
     "mic.noSpeech": "مسمعتش حاجة — جرّب تاني.",
     "mic.failed": "الصوت فشل:",
+    "vn.title": "فويس نوت",
+    "vn.recording": "بسجّل فويس نوت... دوس تاني عشان توقف.",
+    "vn.noKey": "الفويس نوت اتحفظ — حط مفتاح Gemini في الإعدادات عشان أفرّغه وأرد عليك.",
+    "vn.failed": "الفويس نوت فشل:",
+    "vn.noStorage": "مقدرتش أحفظ الفويس نوت على الموبايل ده — هيشتغل لحد ما تقفل التطبيق بس.",
     "err.noKey": "مفيش مفتاح API — روح الإعدادات وحط مفتاح مجاني من {url}.",
     "err.noBase": "حط رابط الـ API المخصص في الإعدادات.",
     "err.emptyReply": "رد فاضي من الموديل",
@@ -264,7 +278,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.2.1 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.4.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -378,7 +392,23 @@ function addMsg(role, text, attachments) {
     div.appendChild(p);
   }
   (attachments || []).forEach((a) => {
-    if (a.dataUrl) {
+    if (a.voice) {
+      // Voice note — playable audio bubble. The bytes live in IndexedDB;
+      // the URL is attached asynchronously (after a reload it comes from IDB).
+      const wrap = document.createElement("div");
+      wrap.className = "vn-wrap";
+      const au = document.createElement("audio");
+      au.controls = true;
+      au.preload = "metadata";
+      au.className = "vn-audio";
+      wrap.appendChild(au);
+      const meta = document.createElement("div");
+      meta.className = "vn-meta";
+      meta.textContent = "🎙 " + fmtDuration(a.voice.dur);
+      wrap.appendChild(meta);
+      div.appendChild(wrap);
+      voiceNoteURL(a.voice.id).then((url) => { if (url) au.src = url; });
+    } else if (a.dataUrl) {
       const im = document.createElement("img");
       im.src = a.dataUrl;
       im.className = "att-img";
@@ -400,11 +430,48 @@ function renderHistory() {
   if (!history.length) {
     addMsg("assistant", t("chat.greeting", { user: settings.userName || t("chat.friend"), name: displayName() }));
   } else {
-    history.forEach((m) => addMsg(m.role === "user" ? "user" : "assistant", m.content, m.attachments));
+    history.forEach((m) => addMsg(m.role === "user" ? "user" : "assistant", m.content, m.voice ? [{ voice: m.voice }] : m.attachments));
   }
 }
+// ---------- Live avatar (v3.4) ----------
+// The header avatar is a living face: eyes that wander and blink, a mouth
+// that moves while the assistant speaks. Pure CSS/JS — no dependencies,
+// works in Android WebView and plain browsers. The letter badge keeps the
+// assistant's identity (same id="avatarLetter" the name code already updates).
+const avatarEl = $("avatarFace");
+const avatarPupils = Array.from(document.querySelectorAll("#avatarFace .pupil"));
+const avatarReducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function avatarGaze() {
+  if (avatarReducedMotion || document.hidden) return;
+  // Mostly small glances; sometimes a wide look left/right ("looking around").
+  const wide = Math.random() < 0.25;
+  const x = wide ? (Math.random() < 0.5 ? -3 : 3) : (Math.random() * 4 - 2);
+  const y = Math.random() * 3 - 1.5;
+  avatarPupils.forEach((p) => { p.style.transform = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)"; });
+}
+let avatarGazeTimer = null;
+function startAvatarGaze() {
+  if (avatarReducedMotion || avatarGazeTimer) return;
+  const step = () => { avatarGaze(); avatarGazeTimer = setTimeout(step, 1800 + Math.random() * 2700); };
+  avatarGazeTimer = setTimeout(step, 1200);
+}
+let avatarSpeakingWatch = null;
+function setAvatarSpeaking(on) {
+  if (!avatarEl) return;
+  avatarEl.classList.toggle("speaking", !!on);
+  if (avatarSpeakingWatch) { clearInterval(avatarSpeakingWatch); avatarSpeakingWatch = null; }
+  // Safety net: some WebViews never fire utterance events — poll until
+  // speech actually stops, so the mouth never gets stuck open.
+  if (on && "speechSynthesis" in window) {
+    avatarSpeakingWatch = setInterval(() => {
+      if (!speechSynthesis.speaking) setAvatarSpeaking(false);
+    }, 500);
+  }
+}
+startAvatarGaze();
+
 function speak(text) {
-  if (!settings.voiceOn || !("speechSynthesis" in window)) return;
+  if (!settings.voiceOn || !("speechSynthesis" in window)) { setAvatarSpeaking(false); return; }
   const clean = text.replace(/[*#`_]/g, "");
   // Replies are usually Egyptian Arabic; pick the voice from the text itself.
   const isArabic = /[\u0600-\u06FF]/.test(clean);
@@ -413,7 +480,11 @@ function speak(text) {
   const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.startsWith(isArabic ? "ar" : "en"));
   if (v) u.voice = v;
   speechSynthesis.cancel();
+  setAvatarSpeaking(false);
+  u.onend = () => setAvatarSpeaking(false);
+  u.onerror = () => setAvatarSpeaking(false);
   speechSynthesis.speak(u);
+  setAvatarSpeaking(true);
 }
 function systemPrompt() {
   const mem = memory.map((m, i) => (i + 1) + ". " + m).join("\n");
@@ -505,19 +576,21 @@ async function askLLMWithImages(userText, images) {
 
 let pendingAttachments = []; // {name, type, dataUrl|null} — images carry a data URL for preview + vision
 
-async function sendMessage(text) {
+async function sendMessage(text, voice) {
   text = (text || "").trim();
   const attachments = pendingAttachments;
-  if (!text && !attachments.length) return;
+  if (!text && !attachments.length && !voice) return;
   const attMeta = attachments.map((a) => ({ name: a.name, type: a.type }));
-  addMsg("user", text, attachments);
-  history.push({ role: "user", content: text, attachments: attMeta });
+  addMsg("user", text, voice ? [{ voice }] : attachments);
+  const entry = { role: "user", content: text, attachments: attMeta };
+  if (voice) entry.voice = voice;
+  history.push(entry);
   saveJSON("sabry_chat", history);
   $("chatInput").value = "";
   pendingAttachments = [];
   renderAttachStrip();
 
-  const memMatch = !attachments.length && (text.match(/^(افتكر|احفظ|خليك فاكر)\s*(إن|ان|أن)?\s*(.+)/)
+  const memMatch = !attachments.length && !voice && (text.match(/^(افتكر|احفظ|خليك فاكر)\s*(إن|ان|أن)?\s*(.+)/)
     || text.match(/^(remember|remember that|save)\s+(that\s+)?(.+)/i));
   if (memMatch) {
     const fact = (memMatch[3] || memMatch[2] || "").trim();
@@ -701,11 +774,138 @@ $("micBtn").addEventListener("click", async () => {
     addMsg("assistant", e.message);
   }
 });
+
+// ---------- Voice notes in chat (v3.3) ----------
+// A voice note is a chat message with a playable audio bubble. The text
+// history stays in localStorage (sabry_chat); the audio bytes live in
+// IndexedDB so notes survive app restarts without blowing the ~5 MB
+// localStorage quota. Recording needs no API key — the note is saved and
+// playable either way; transcription + assistant reply need a Gemini key.
+function fmtDuration(sec) {
+  sec = Math.max(0, Math.round(sec || 0));
+  return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+}
+
+const VN_DB = "nonhuman-voice", VN_STORE = "notes", VN_KEEP = 50;
+let _vnDBPromise = null;
+function openVoiceDB() {
+  if (_vnDBPromise) return _vnDBPromise;
+  _vnDBPromise = new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("no-indexeddb"));
+    const req = indexedDB.open(VN_DB, 1);
+    req.onupgradeneeded = () => { req.result.createObjectStore(VN_STORE, { keyPath: "id" }); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("idb-open-failed"));
+  });
+  _vnDBPromise.catch(() => { _vnDBPromise = null; });
+  return _vnDBPromise;
+}
+async function saveVoiceNote(id, blob) {
+  // Store bytes as ArrayBuffer, not Blob: ArrayBuffers structured-clone
+  // reliably in every IndexedDB implementation; a Blob round-trips too in
+  // real browsers, but the buffer form is the robust one.
+  const buf = await blob.arrayBuffer();
+  const type = blob.type || "audio/webm";
+  const db = await openVoiceDB();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(VN_STORE, "readwrite");
+    tx.objectStore(VN_STORE).put({ id, buf, type, ts: Date.now() });
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("idb-put-failed"));
+  });
+  // Keep storage bounded: drop the oldest notes beyond VN_KEEP.
+  try {
+    const db2 = await openVoiceDB();
+    const keys = await new Promise((resolve, reject) => {
+      const req = db2.transaction(VN_STORE, "readonly").objectStore(VN_STORE).getAllKeys();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error || new Error("idb-keys-failed"));
+    });
+    if (keys.length > VN_KEEP) {
+      const tx = db2.transaction(VN_STORE, "readwrite");
+      keys.slice(0, keys.length - VN_KEEP).forEach((k) => tx.objectStore(VN_STORE).delete(k));
+    }
+  } catch (e) { /* pruning is best-effort; the note itself is already saved */ }
+}
+async function loadVoiceNote(id) {
+  const db = await openVoiceDB();
+  const rec = await new Promise((resolve, reject) => {
+    const req = db.transaction(VN_STORE, "readonly").objectStore(VN_STORE).get(id);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error || new Error("idb-get-failed"));
+  });
+  if (!rec) return null;
+  if (rec.buf) return new Blob([rec.buf], { type: rec.type || "audio/webm" });
+  return rec.blob || null;
+}
+const _vnUrlCache = new Map(); // id -> blob: URL (rebuilt from IDB after reload)
+async function voiceNoteURL(id) {
+  if (_vnUrlCache.has(id)) return _vnUrlCache.get(id);
+  try {
+    const blob = await loadVoiceNote(id);
+    if (!blob) return null;
+    const url = URL.createObjectURL(blob);
+    _vnUrlCache.set(id, url);
+    return url;
+  } catch (e) { return null; }
+}
+
+let vnRecording = false, vnStartTs = 0;
+$("voiceNoteBtn").addEventListener("click", async () => {
+  const btn = $("voiceNoteBtn");
+  if (vnRecording) {
+    vnRecording = false;
+    btn.classList.remove("listening");
+    $("statusLine").textContent = t("mic.transcribing");
+    try {
+      const blob = await stopRecording();
+      if (!blob || blob.size === 0) { $("statusLine").textContent = t("status.ready"); return; }
+      const dur = Math.max(1, Math.round((Date.now() - vnStartTs) / 1000));
+      const id = "vn_" + Date.now().toString(36) + "_" + Math.floor(Math.random() * 1e6).toString(36);
+      let stored = true;
+      try { await saveVoiceNote(id, blob); } catch (e) { stored = false; }
+      const voice = { id, mime: blob.type || "audio/webm", dur };
+      if (settings.provider === "gemini" && settings.key) {
+        try {
+          const text = await transcribeAudio(blob);
+          sendMessage(text || "", voice);
+        } catch (e) {
+          // Transcription failed — keep the playable note, report the error.
+          addMsg("user", "", [{ voice }]);
+          history.push({ role: "user", content: "", voice });
+          saveJSON("sabry_chat", history);
+          addMsg("assistant", t("mic.failed") + " " + e.message);
+        }
+      } else {
+        // No key: the note is still saved and playable, just not transcribed.
+        addMsg("user", "", [{ voice }]);
+        history.push({ role: "user", content: "", voice });
+        saveJSON("sabry_chat", history);
+        addMsg("assistant", t("vn.noKey"));
+      }
+      if (!stored) addMsg("assistant", t("vn.noStorage"));
+    } catch (e) {
+      addMsg("assistant", t("vn.failed") + " " + e.message);
+    }
+    $("statusLine").textContent = t("status.ready");
+    return;
+  }
+  try {
+    await startRecording();
+    vnRecording = true;
+    vnStartTs = Date.now();
+    btn.classList.add("listening");
+    $("statusLine").textContent = t("vn.recording");
+  } catch (e) {
+    addMsg("assistant", t("vn.failed") + " " + e.message);
+  }
+});
+
 $("voiceToggle").addEventListener("click", () => {
   settings.voiceOn = !settings.voiceOn;
   saveJSON("sabry_settings", settings);
   $("voiceToggle").textContent = settings.voiceOn ? "🔊" : "🔇";
-  if (!settings.voiceOn) speechSynthesis.cancel();
+  if (!settings.voiceOn) { speechSynthesis.cancel(); setAvatarSpeaking(false); }
 });
 
 // ---------- Live talk (push-to-talk, half-duplex) ----------
@@ -730,6 +930,7 @@ function exitLive(silent) {
   $("liveMic").classList.remove("recording");
   $("liveIndicator").hidden = true;
   speechSynthesis.cancel();
+  setAvatarSpeaking(false);
   if (!silent) switchTab("tab-chat");
 }
 async function liveStart() {
