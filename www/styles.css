@@ -45,6 +45,9 @@ label input, label select { display: block; width: 100%; margin-top: 6px; backgr
 .attach-chip img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid #30363d; display: block; }
 .attach-chip button { position: absolute; top: -6px; right: -6px; background: #f85149; color: #fff; border: none; border-radius: 50%; width: 20px; height: 20px; font-size: 11px; cursor: pointer; }
 .msg .att-img { width: 100%; max-width: 220px; border-radius: 10px; margin-top: 8px; display: block; }
+.msg audio { width: 100%; max-width: 230px; margin-top: 8px; display: block; }
+.msg .vn-meta { font-size: 12px; opacity: .75; margin-top: 4px; }
+.icon-btn.listening { color: #f85149; }
 .msg .att-file { font-size: 13px; color: #8b949e; margin-top: 6px; }
 .attach-chip .att-file { font-size: 12px; color: #c9d1d9; background: #21262d; border: 1px solid #30363d; border-radius: 10px; padding: 8px 10px; display: inline-block; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
