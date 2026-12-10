@@ -1,4 +1,4 @@
-// Non Human — Version 3.4.0
+// Non Human — Version 3.5.0
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -123,6 +123,7 @@ const I18N = {
     "img.needKeyOpenai": "GPT Image needs your OpenAI key — add it in Settings (paid key from platform.openai.com).",
     "img.generating": "Generating...",
     "img.failed": "Failed:",
+    "img.rateLimited": "Pollinations is busy right now (free limit: 1 image every 45 seconds). Wait a bit and try again.",
     "img.pickImage": "Pick at least one image.",
     "img.motionFailed": "Failed: {msg}",
     "img.download": "Download the image",
@@ -147,7 +148,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.4.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.5.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -254,6 +255,7 @@ const I18N = {
     "img.needKeyOpenai": "GPT Image محتاج مفتاح OpenAI بتاعك — حطه في الإعدادات (مفتاح مدفوع من platform.openai.com).",
     "img.generating": "بولّد...",
     "img.failed": "فشل:",
+    "img.rateLimited": "Pollinations مشغول دلوقتي (الحد المجاني: صورة كل 45 ثانية). استنى شوية وجرّب تاني.",
     "img.pickImage": "اختار صورة واحدة على الأقل.",
     "img.motionFailed": "فشل: {msg}",
     "img.download": "حمّل الصورة",
@@ -278,7 +280,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.4.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.5.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -1202,12 +1204,25 @@ $("imgGenBtn").addEventListener("click", async () => {
   const model = $("imgModel").value;
   $("imgResult").innerHTML = "";
 
-  // Pollinations — free, no key (original flow, untouched)
+  // Pollinations — free, no key. Fetched (not a bare <img src) so the free
+  // service's rate limit (1 image / 45s per shared IP) is visible as
+  // HTTP 402/429 and can be reported instead of failing silently.
   if (model === "pollinations") {
     const url = "https://image.pollinations.ai/prompt/" + encodeURIComponent(full)
-      + "?width=768&height=1024&seed=" + Math.floor(Math.random() * 100000) + "&nologo=true";
-    showGeneratedImage(url, prompt);
-    $("imgStatus").textContent = t("create.imgDonePollinations");
+      + "?model=flux&width=768&height=1024&seed=" + Math.floor(Math.random() * 100000) + "&nologo=true";
+    $("imgStatus").textContent = t("img.generating");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        if (res.status === 402 || res.status === 429) { $("imgStatus").textContent = t("img.rateLimited"); return; }
+        throw new Error(res.status + " " + (await res.text()).slice(0, 160));
+      }
+      const blob = await res.blob();
+      showGeneratedImage(URL.createObjectURL(blob), prompt);
+      $("imgStatus").textContent = t("create.imgDonePollinations");
+    } catch (e) {
+      $("imgStatus").textContent = t("img.failed") + " " + e.message;
+    }
     return;
   }
 
@@ -1417,6 +1432,10 @@ $("clearChatBtn").addEventListener("click", () => {
 
 // ---------- Boot ----------
 applyLang();
+
+// v3.5: Pollinations is the default image model — free, no key. If the user
+// has no image key configured at all, make sure the picker sits on it.
+if (!settings.key && !settings.openaiKey) $("imgModel").value = "pollinations";
 
 // v3.2: background reminders — heal old reminders and re-schedule them
 // as system notifications (same ids, so nothing duplicates).
