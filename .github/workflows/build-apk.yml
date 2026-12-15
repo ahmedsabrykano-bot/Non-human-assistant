@@ -16,15 +16,17 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
+      - uses: android-actions/setup-android@v3
       - name: Install dependencies
         run: npm ci
       - name: Add Android platform
-        run: npx cap add android
+        run: |
+          rm -rf android
+          npx cap add android
+          sed -i 's/versionCode 1/versionCode 36/; s/versionName "1.0"/versionName "3.6.0"/' android/app/build.gradle
       - name: Sync web assets
         run: npx cap sync android
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses >/dev/null || true
       - name: Build debug APK
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - name: Upload APK
@@ -32,4 +34,3 @@ jobs:
         with:
           name: sabry-assistant-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
