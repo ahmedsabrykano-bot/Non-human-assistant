@@ -1,4 +1,4 @@
-// Non Human — Version 3.5.0
+// Non Human — Version 3.6.0
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -14,6 +14,9 @@
 // the chat as a playable audio bubble; audio bytes live in IndexedDB so the
 // note survives app restarts. Transcribed + answered when a Gemini key is set;
 // without a key the note is still saved and playable.
+// v3.6: Vibe Studio (www/vibe.js) — prompt-to-motion-video rendered with
+// canvas + MediaRecorder and music synthesized with WebAudio, all free
+// and on-device. app.js only wires i18n + init; logic lives in vibe.js.
 
 const $ = (id) => document.getElementById(id);
 
@@ -55,6 +58,44 @@ const I18N = {
     "create.motionFilesLabel": "Choose photos for the motion video",
     "create.videoTitle": "AI video",
     "create.videoHint": "Generated video needs an account and credits — the app opens the service with your account:",
+    "nav.vibe": "Vibe",
+    "vibe.title": "Vibe Studio — motion video & music",
+    "vibe.hint": "Describe the vibe, edit the text, preview the motion, then render a real video on your phone — free, no key, no credits. Music is generated on-device too.",
+    "vibe.prompt": "Describe the vibe",
+    "vibe.promptPh": "e.g. sad gloomy monologue / مونولوج حزين كئيب",
+    "vibe.template": "Template",
+    "vibe.templateNone": "— Pick a template —",
+    "vibe.titleText": "Title text",
+    "vibe.subtitle": "Subtitle",
+    "vibe.style": "Style",
+    "vibe.style.cinematic": "Cinematic (gold)",
+    "vibe.style.mazag": "Mazag (gloomy)",
+    "vibe.style.nonhuman": "Non-Human (black/red eye)",
+    "vibe.style.kids": "Kids (colorful)",
+    "vibe.aspect": "Aspect ratio",
+    "vibe.duration": "Duration (seconds)",
+    "vibe.speed": "Motion speed",
+    "vibe.color": "Accent color",
+    "vibe.preview": "▶ Preview",
+    "vibe.stopPreview": "⏸ Stop preview",
+    "vibe.render": "🎬 Render video",
+    "vibe.rendering": "Recording the video… {n}%",
+    "vibe.renderDone": "Done — download the video below.",
+    "vibe.renderUnsupported": "Preview/recording is not supported here.",
+    "vibe.downloadVideo": "⬇ Download the video",
+    "vibe.detected": "Mood detected: {mood} — style, color and music adjusted.",
+    "vibe.musicTitle": "Generated music",
+    "vibe.musicHint": "Chords, melody, bass and drums synthesized on your phone — play it or download a WAV file.",
+    "vibe.mood": "Music mood",
+    "vibe.mood.sad": "Sad piano",
+    "vibe.mood.mystery": "Mystery",
+    "vibe.mood.kids": "Kids upbeat",
+    "vibe.mood.cinematic": "Cinematic",
+    "vibe.bars": "Length (bars)",
+    "vibe.playMusic": "▶ Play music",
+    "vibe.downloadWav": "⬇ Download WAV",
+    "vibe.musicPlaying": "Playing the music…",
+    "vibe.musicDone": "Done — play it or download the WAV file.",
     "github.hint": "Connect your account from Settings (a token from github.com/settings/tokens with repo scope) — then see your repos and upload files from your phone.",
     "github.loadBtn": "Show my repos",
     "github.uploadTitle": "Upload a file to a repo",
@@ -148,7 +189,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.5.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.6.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -187,6 +228,44 @@ const I18N = {
     "create.motionFilesLabel": "اختار صور للموشن فيديو",
     "create.videoTitle": "فيديو بالذكاء الاصطناعي",
     "create.videoHint": "الفيديو المولّد محتاج حساب وكريدت — التطبيق بيفتح لك الخدمة بحسابك:",
+    "nav.vibe": "فايب",
+    "vibe.title": "Vibe Studio — فيديو موشن وموسيقى",
+    "vibe.hint": "اوصف الفايب، عدّل النص، شوف المعاينة، وبعدين اعمل فيديو حقيقي على موبايلك — مجاني، بدون مفتاح ولا كريدت. والموسيقى كمان بتتولّد على الجهاز.",
+    "vibe.prompt": "اوصف الفايب",
+    "vibe.promptPh": "مثال: مونولوج حزين كئيب / sad gloomy monologue",
+    "vibe.template": "قالب جاهز",
+    "vibe.templateNone": "— اختر قالب جاهز —",
+    "vibe.titleText": "نص العنوان",
+    "vibe.subtitle": "النص الفرعي",
+    "vibe.style": "الستايل",
+    "vibe.style.cinematic": "سينمائي (ذهبي)",
+    "vibe.style.mazag": "مزاج (كئيب)",
+    "vibe.style.nonhuman": "لا-بشر (أسود/أحمر وعين)",
+    "vibe.style.kids": "أطفال (ملوّن)",
+    "vibe.aspect": "أبعاد الفيديو",
+    "vibe.duration": "المدة (ثواني)",
+    "vibe.speed": "سرعة الحركة",
+    "vibe.color": "لون التمييز",
+    "vibe.preview": "▶ معاينة",
+    "vibe.stopPreview": "⏸ إيقاف المعاينة",
+    "vibe.render": "🎬 اعمل الفيديو",
+    "vibe.rendering": "بيتسجّل الفيديو… {n}%",
+    "vibe.renderDone": "جاهز — حمّل الفيديو من تحت.",
+    "vibe.renderUnsupported": "المعاينة/التسجيل مش مدعومة هنا.",
+    "vibe.downloadVideo": "⬇ تحميل الفيديو",
+    "vibe.detected": "اتعرّف على المزاج: {mood} — ظبطت الستايل واللون والموسيقى.",
+    "vibe.musicTitle": "موسيقى متولّدة",
+    "vibe.musicHint": "كوردات ولحن وباص ودرامز بتتصنّع على موبايلك — شغّلها أو حمّل ملف WAV.",
+    "vibe.mood": "مزاج الموسيقى",
+    "vibe.mood.sad": "بيانو حزين",
+    "vibe.mood.mystery": "غموض",
+    "vibe.mood.kids": "أطفال مبهجة",
+    "vibe.mood.cinematic": "سينمائي",
+    "vibe.bars": "الطول (بارات)",
+    "vibe.playMusic": "▶ شغّل الموسيقى",
+    "vibe.downloadWav": "⬇ تحميل WAV",
+    "vibe.musicPlaying": "الموسيقى شغالة…",
+    "vibe.musicDone": "جاهز — شغّلها أو حمّل ملف WAV.",
     "github.hint": "اربط حسابك من الإعدادات (توكن من github.com/settings/tokens بصلاحية repo) — بعدها شوف الريبو وارفع ملفات من موبايلك.",
     "github.loadBtn": "اعرض الريبو بتاعتي",
     "github.uploadTitle": "ارفع ملف لريبو",
@@ -280,7 +359,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.5.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.6.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -1431,7 +1510,13 @@ $("clearChatBtn").addEventListener("click", () => {
 });
 
 // ---------- Boot ----------
+// Vibe Studio reads status strings through here (guarded: vibe.js may be
+// absent in tests that load app.js alone).
+window.__vibeT = t;
 applyLang();
+if (typeof Vibe !== "undefined" && Vibe && typeof Vibe.initVibeUI === "function") {
+  try { Vibe.initVibeUI(); } catch (e) { /* Vibe must never break boot */ }
+}
 
 // v3.5: Pollinations is the default image model — free, no key. If the user
 // has no image key configured at all, make sure the picker sits on it.
