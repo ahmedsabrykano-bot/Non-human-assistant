@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -25,10 +25,97 @@
 </header>
 
 <main>
+  <!-- Kano Agent tab (v3.7): Today dashboard + tasks + notes + storyboard + projects -->
+  <section id="tab-agent" class="tab active">
+    <div class="dash-head">
+      <h2 id="dashGreeting">أهلًا 👋</h2>
+      <p class="hint" id="dashDate"></p>
+    </div>
+    <div class="quick-actions">
+      <button data-quick="chat">💬 محادثة</button>
+      <button data-quick="image">🖼 صورة</button>
+      <button data-quick="video">🎬 فيديو</button>
+      <button data-quick="music">🎵 موسيقى</button>
+      <button data-quick="note">📝 ملاحظة</button>
+    </div>
+    <h3>مهام النهاردة</h3>
+    <div id="dashTasks"></div>
+    <h3>مشاريع أخيرة</h3>
+    <div id="dashProjects"></div>
+
+    <h3>✅ المهام والتذكير</h3>
+    <p class="hint">مهام بمواعيد — إشعار نظام لو متاح، وإلا إشعار متصفح/تنبيه داخل التطبيق.</p>
+    <div class="add-memory">
+      <input id="taskTitle" type="text" placeholder="المهمة… مثال: أبعت البوستر لعادل">
+      <input id="taskDue" type="datetime-local" aria-label="موعد المهمة">
+      <button id="taskAddBtn">ضيف مهمة</button>
+    </div>
+    <p class="hint" id="taskStatus"></p>
+    <ul id="taskList" class="memory-list"></ul>
+
+    <h3>🧠 ملاحظات الذاكرة</h3>
+    <p class="hint">ملاحظات محفوظة على موبايلك وبتتبعت مع الشات عشان كانو يفتكر — ثبّت المهم 📌.</p>
+    <div class="add-memory">
+      <input id="noteTitle" type="text" placeholder="عنوان الملاحظة">
+      <input id="noteBody" type="text" placeholder="التفاصيل…">
+      <button id="noteAddBtn">احفظ ملاحظة</button>
+    </div>
+    <div class="add-memory"><input id="noteSearch" type="search" placeholder="🔎 ابحث في الملاحظات"></div>
+    <p class="hint" id="noteStatus"></p>
+    <ul id="noteList" class="memory-list"></ul>
+
+    <h3>🎬 ستوري بورد</h3>
+    <p class="hint">فكرة + عدد مشاهد = قائمة لقطات قابلة للتعديل، تتصدّر نص أو تتطبع، وكل لقطة تروح للصورة أو الفايب.</p>
+    <div class="add-memory">
+      <input id="sbTitle" type="text" placeholder="عنوان المشروع/المشهد (اختياري)">
+      <input id="sbCount" type="number" min="1" max="30" value="6" aria-label="عدد المشاهد">
+    </div>
+    <div class="add-memory">
+      <input id="sbIdea" type="text" placeholder="الفكرة… مثال: راجل ماشي في شارع ضلمة. بيسمع صوت وراه. بيجري.">
+      <button id="sbGenBtn">اعمل الستوري بورد</button>
+    </div>
+    <div class="vibe-actions">
+      <button id="sbExportBtn">⬇ تصدير نص</button>
+      <button id="sbPrintBtn">🖨 طباعة</button>
+      <button id="sbSaveProjectBtn">📁 احفظ في مشروع</button>
+    </div>
+    <p class="hint" id="sbStatus"></p>
+    <div id="sbList"></div>
+
+    <h3>📁 المشاريع</h3>
+    <p class="hint">كل مشروع بيجمع صورك وفيديوهاتك وموسيقاك وستوري بورداتك وملاحظاتك — مع نسخة احتياطية JSON.</p>
+    <div class="add-memory">
+      <input id="projName" type="text" placeholder="اسم مشروع جديد… مثال: عشر ليالي">
+      <button id="projAddBtn">اعمل مشروع</button>
+    </div>
+    <div class="vibe-actions">
+      <button id="projExportBtn">⬇ نسخة احتياطية JSON</button>
+      <label class="agent-import">⬆ استيراد<input id="projImportInput" type="file" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="hint" id="projStatus"></p>
+    <ul id="projList" class="memory-list"></ul>
+    <div id="projDetail"></div>
+    <h4>ضيف عمل للمشروع المفتوح (فيديو/موسيقى/رابط)</h4>
+    <div class="add-memory">
+      <select id="creationType">
+        <option value="video">فيديو</option><option value="music">موسيقى</option>
+        <option value="image">صورة</option><option value="note">ملاحظة</option>
+      </select>
+      <input id="creationTitle" type="text" placeholder="العنوان">
+      <input id="creationUrl" type="text" placeholder="رابط/مكان الملف (اختياري)">
+      <button id="creationAddBtn">ضيف</button>
+    </div>
+  </section>
   <!-- Chat tab -->
-  <section id="tab-chat" class="tab active">
+  <section id="tab-chat" class="tab">
     <div id="chatLog" class="chat-log"></div>
     <div class="attach-strip" id="attachStrip" hidden></div>
+    <div class="voice-row">
+      <button id="sttBtn" title="Speech to text">🎤 اتكلم</button>
+      <button id="sttLangBtn" title="STT language">🎤 عربي</button>
+      <button id="ttsToggleBtn" title="Read replies aloud">🔊 قراءة الردود</button>
+    </div>
+    <p class="hint" id="voiceStatus"></p>
     <div class="composer">
       <button class="icon-btn" id="attachBtn" title="Attach">＋</button>
       <input id="attachInput" type="file" accept="image/*,.pdf,.txt,.md,.doc,.docx" multiple hidden>
@@ -64,6 +151,22 @@
       </select>
       <button id="imgGenBtn" data-i18n="create.imgBtn">Generate image</button>
     </div>
+    <h3>🎥 Image Studio — بريسيتس سينمائية</h3>
+    <p class="hint">كاميرا/إضاءة/مشاعر/عدسة من مكتبة Sabri Studios — بتتجمع في البرومبت النهائي تحت وتتولد بنفس طريق Pollinations المجاني.</p>
+    <div class="vibe-grid">
+      <label>حركة الكاميرا<select id="presetCamera"></select></label>
+      <label>الإضاءة<select id="presetLighting"></select></label>
+      <label>المشاعر<select id="presetEmotion"></select></label>
+      <label>العدسة<select id="presetLens"></select></label>
+    </div>
+    <p class="hint">البرومبت النهائي:</p>
+    <pre id="compiledPrompt" class="agent-pre"></pre>
+    <div class="add-memory">
+      <select id="imgProjectSelect" aria-label="مشروع الحفظ"></select>
+      <button id="imgSaveBtn">📁 احفظ في مشروع</button>
+      <button id="imgShareBtn">↗ شارك/حمّل</button>
+    </div>
+    <p class="hint" id="imgAgentStatus"></p>
     <p class="hint" id="imgStatus"></p>
     <div id="imgResult"></div>
 
@@ -270,13 +373,14 @@
     </label>
     <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
     <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
-    <p class="hint small" data-i18n="settings.version">Version 3.6.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.version">Version 3.7.0 “Kano Agent” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
     <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
   </section>
 </main>
 
 <nav class="bottom-nav">
-  <button data-tab="tab-chat" class="active" data-i18n="nav.chat">Chat</button>
+  <button data-tab="tab-agent" class="active" data-i18n="nav.agent">Kano</button>
+  <button data-tab="tab-chat" data-i18n="nav.chat">Chat</button>
   <button data-tab="tab-create" data-i18n="nav.create">Create</button>
   <button data-tab="tab-vibe" data-i18n="nav.vibe">Vibe</button>
   <button data-tab="tab-github">GitHub</button>
@@ -287,6 +391,7 @@
 </nav>
 
 <script src="vibe.js"></script>
+<script src="agent.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
