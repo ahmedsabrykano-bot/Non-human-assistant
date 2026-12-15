@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.7.0 — «Kano Agent»
+
+- New **Kano tab** (`www/agent.js`, UMD like vibe.js) and Arabic RTL is now
+  the default for new installs; black/red `#E10600` identity. All free,
+  on-device (localStorage), no keys.
+- **Today dashboard** (home): time-of-day greeting, tasks due today /
+  overdue, recent projects, quick actions (chat / image / video / music / note).
+- **Tasks & reminders**: CRUD + due datetime + complete toggle, persisted;
+  scheduled via Capacitor LocalNotifications when available, else Web
+  Notification API + timer, else an honest in-app-only message.
+- **Memory notes**: CRUD, search, pin; `memoryContext()` (pinned first) is
+  appended to the chat system prompt when a model key exists — no-key flow
+  unchanged.
+- **Voice**: Web Speech STT into the chat input (ar-EG default, ar/en
+  toggle) + TTS read-replies toggle, with graceful unsupported messages
+  (Android WebView usually lacks SpeechRecognition — the Gemini-key
+  recorder remains the fallback).
+- **Image Studio**: curated camera/lighting/emotion/lens preset pickers
+  (10 each, copied from kano-studio presets, ar/en labels), live compiled
+  prompt preview (`compileImagePrompt`), generation via the existing
+  Pollinations route, save to a project gallery, share (navigator.share)
+  with download fallback.
+- **Storyboard builder**: idea + scene count -> editable shot list (shot
+  type, camera move, dialogue/VO lines from the idea's sentences,
+  durations), text export + print view, per-shot send to Image Studio /
+  Vibe Studio, save to project.
+- **Projects**: named projects holding creations (images, video/music
+  metadata, storyboards, notes), open/delete, JSON backup export/import.
+- Version 3.7.0 (package.json, settings, Android versionName 3.7.0 /
+  versionCode 37, CI workflow). Tests: `test/agent.test.js` (13 checks:
+  tasks, notes, presets/compiler, storyboard, project roundtrip, jsdom boot).
+
 ## 3.6.0 — «Vibe Studio»
 
 - New **Vibe Studio** tab (`www/vibe.js`, UMD — browser `window.Vibe` +
