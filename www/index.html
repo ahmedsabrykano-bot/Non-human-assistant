@@ -85,6 +85,91 @@
     </div>
   </section>
 
+  <!-- Vibe Studio tab (v3.6) -->
+  <section id="tab-vibe" class="tab">
+    <h2 data-i18n="vibe.title">Vibe Studio — motion video &amp; music</h2>
+    <p class="hint" data-i18n="vibe.hint">Describe the vibe, edit the text, preview the motion, then render a real video on your phone — free, no key, no credits. Music is generated on-device too.</p>
+
+    <label><span data-i18n="vibe.prompt">Describe the vibe</span>
+      <input id="vibePrompt" type="text" placeholder="e.g. sad gloomy monologue / مونولوج حزين كئيب" data-i18n-ph="vibe.promptPh" data-i18n-aria="vibe.prompt">
+    </label>
+    <label><span data-i18n="vibe.template">Template</span>
+      <select id="vibeTemplate"></select>
+    </label>
+    <div class="vibe-grid">
+      <label><span data-i18n="vibe.titleText">Title text</span>
+        <input id="vibeTitle" type="text" value="قوم" data-i18n-aria="vibe.titleText">
+      </label>
+      <label><span data-i18n="vibe.subtitle">Subtitle</span>
+        <input id="vibeSub" type="text" value="حتى لو الدنيا تقيلة… قوم" data-i18n-aria="vibe.subtitle">
+      </label>
+      <label><span data-i18n="vibe.style">Style</span>
+        <select id="vibeStyle">
+          <option value="cinematic" data-i18n="vibe.style.cinematic">Cinematic (gold)</option>
+          <option value="mazag" selected data-i18n="vibe.style.mazag">Mazag (gloomy)</option>
+          <option value="nonhuman" data-i18n="vibe.style.nonhuman">Non-Human (black/red eye)</option>
+          <option value="kids" data-i18n="vibe.style.kids">Kids (colorful)</option>
+        </select>
+      </label>
+      <label><span data-i18n="vibe.aspect">Aspect ratio</span>
+        <select id="vibeAspect">
+          <option value="9:16" selected>9:16</option>
+          <option value="1:1">1:1</option>
+          <option value="16:9">16:9</option>
+        </select>
+      </label>
+      <label><span data-i18n="vibe.duration">Duration (seconds)</span>
+        <select id="vibeDur">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="15">15</option>
+        </select>
+      </label>
+      <label><span data-i18n="vibe.speed">Motion speed</span>
+        <input id="vibeSpeed" type="range" min="0.5" max="2" step="0.1" value="1" data-i18n-aria="vibe.speed">
+      </label>
+      <label><span data-i18n="vibe.color">Accent color</span>
+        <input id="vibeColor" type="color" value="#7fa3c0" data-i18n-aria="vibe.color">
+      </label>
+    </div>
+
+    <div class="vibe-canvas-wrap">
+      <canvas id="vibeCanvas" width="720" height="1280"></canvas>
+    </div>
+    <div class="vibe-actions">
+      <button id="vibePreviewBtn" data-i18n="vibe.preview">▶ Preview</button>
+      <button id="vibeRenderBtn" class="primary" data-i18n="vibe.render">🎬 Render video</button>
+    </div>
+    <p class="hint" id="vibeStatus"></p>
+    <div id="vibeResult"></div>
+
+    <h3 data-i18n="vibe.musicTitle">Generated music</h3>
+    <p class="hint" data-i18n="vibe.musicHint">Chords, melody, bass and drums synthesized on your phone — play it or download a WAV file.</p>
+    <div class="vibe-grid">
+      <label><span data-i18n="vibe.mood">Music mood</span>
+        <select id="musicMood">
+          <option value="sad" selected data-i18n="vibe.mood.sad">Sad piano</option>
+          <option value="mystery" data-i18n="vibe.mood.mystery">Mystery</option>
+          <option value="kids" data-i18n="vibe.mood.kids">Kids upbeat</option>
+          <option value="cinematic" data-i18n="vibe.mood.cinematic">Cinematic</option>
+        </select>
+      </label>
+      <label><span data-i18n="vibe.bars">Length (bars)</span>
+        <select id="musicBars">
+          <option value="4" selected>4</option>
+          <option value="8">8</option>
+          <option value="16">16</option>
+        </select>
+      </label>
+    </div>
+    <div class="vibe-actions">
+      <button id="musicPlayBtn" data-i18n="vibe.playMusic">▶ Play music</button>
+      <button id="musicWavBtn" data-i18n="vibe.downloadWav">⬇ Download WAV</button>
+    </div>
+    <p class="hint" id="musicStatus"></p>
+    <audio id="musicAudio" controls hidden></audio>
+  </section>
+
   <!-- GitHub tab -->
   <section id="tab-github" class="tab">
     <h2>GitHub</h2>
@@ -185,7 +270,7 @@
     </label>
     <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
     <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
-    <p class="hint small" data-i18n="settings.version">Version 3.4.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.version">Version 3.6.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
     <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
   </section>
 </main>
@@ -193,6 +278,7 @@
 <nav class="bottom-nav">
   <button data-tab="tab-chat" class="active" data-i18n="nav.chat">Chat</button>
   <button data-tab="tab-create" data-i18n="nav.create">Create</button>
+  <button data-tab="tab-vibe" data-i18n="nav.vibe">Vibe</button>
   <button data-tab="tab-github">GitHub</button>
   <button data-tab="tab-memory" data-i18n="nav.memory">Memory</button>
   <button data-tab="tab-reminders" data-i18n="nav.reminders">Reminders</button>
@@ -200,6 +286,7 @@
   <button data-tab="tab-settings" data-i18n="nav.settings">Settings</button>
 </nav>
 
+<script src="vibe.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

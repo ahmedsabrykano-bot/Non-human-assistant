@@ -81,3 +81,32 @@ label input, label select { display: block; width: 100%; margin-top: 6px; backgr
 .live-mic.recording { background: #f85149; }
 .live-log { width: 100%; max-height: 220px; }
 .live-wrap .hint { text-align: center; }
+
+/* --- v3.6: Vibe Studio --- */
+.vibe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .vibe-grid { grid-template-columns: 1fr; } }
+.vibe-grid label input[type="range"] { padding: 6px 0; accent-color: #238636; }
+.vibe-grid label input[type="color"] { height: 44px; padding: 4px; cursor: pointer; }
+.vibe-canvas-wrap { display: flex; justify-content: center; margin: 4px 0 12px; }
+#vibeCanvas {
+  width: min(100%, 400px); height: auto; max-height: 62vh; object-fit: contain;
+  background: #000; border: 1px solid #30363d; border-radius: 14px; display: block;
+}
+.vibe-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.vibe-actions button {
+  background: #21262d; color: #e6edf3; border: 1px solid #30363d;
+  border-radius: 10px; padding: 11px 16px; font-size: 15px; cursor: pointer;
+}
+.vibe-actions button.primary { background: #238636; border-color: #238636; color: #fff; }
+.vibe-actions button:disabled { opacity: .55; cursor: wait; }
+#vibeResult { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px; }
+.vibe-video { width: min(100%, 400px); max-height: 62vh; border-radius: 14px; background: #000; }
+.vibe-download {
+  display: inline-block; background: #1f6feb; color: #fff; text-decoration: none;
+  border-radius: 10px; padding: 10px 16px; font-size: 15px; margin-bottom: 12px;
+}
+#tab-vibe h3 { font-size: 16px; margin: 8px 0 6px; }
+#musicAudio { width: 100%; margin-bottom: 16px; }
+#musicAudio[hidden] { display: none; }
+/* 8 nav buttons now — keep them on one row on narrow phones */
+.bottom-nav button { min-width: 0; padding: 13px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

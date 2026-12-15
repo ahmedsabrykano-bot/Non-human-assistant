@@ -147,10 +147,10 @@ async function generate(w, prompt) {
     src.includes('if (model === "nanobanana")') && src.includes("NANO_BANANA_MODEL"));
   check("GPT Image branch still present",
     src.includes('if (model === "gptimage")') && src.includes("gpt-image-1"));
-  check("version bumped to 3.5.0",
-    src.includes("Version 3.5.0") && src.includes("الإصدار 3.5.0"));
+  check("version bumped to 3.6.0",
+    src.includes("Version 3.6.0") && src.includes("الإصدار 3.6.0"));
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "package.json"), "utf8"));
-  check("package.json version is 3.5.0", pkg.version === "3.5.0", "version=" + pkg.version);
+  check("package.json version is 3.6.0", pkg.version === "3.6.0", "version=" + pkg.version);
 
   console.log("\n" + pass + " passed, " + fail + " failed");
   process.exit(fail ? 1 : 0);
