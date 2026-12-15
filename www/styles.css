@@ -110,3 +110,30 @@ label input, label select { display: block; width: 100%; margin-top: 6px; backgr
 #musicAudio[hidden] { display: none; }
 /* 8 nav buttons now — keep them on one row on narrow phones */
 .bottom-nav button { min-width: 0; padding: 13px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- v3.7 Kano Agent: black/red #E10600 identity --- */
+#tab-agent h3 { font-size:16px; margin:18px 0 8px; color:#fff; border-inline-start:3px solid #E10600; padding-inline-start:8px; }
+#tab-agent h4 { margin:14px 0 8px; }
+.dash-head { background:linear-gradient(135deg,#000,#2a0000); border:1px solid #E10600; border-radius:16px; padding:16px; margin-bottom:12px; }
+.dash-head h2 { margin:0 0 4px; }
+.quick-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+.quick-actions button, .voice-row button { background:#161b22; color:#e6edf3; border:1px solid #E10600; border-radius:20px; padding:10px 14px; font-size:14px; cursor:pointer; }
+.quick-actions button:active, .voice-row button:active { background:#E10600; color:#fff; }
+.voice-row { display:flex; gap:8px; flex-wrap:wrap; padding:6px 0 0; }
+.agent-row { background:#21262d; border-radius:10px; padding:10px 12px; margin-bottom:8px; line-height:1.6; }
+.agent-row.overdue, .agent-item.overdue { border:1px solid #E10600; }
+.agent-item { align-items:flex-start !important; }
+.agent-item.done .agent-main { text-decoration:line-through; opacity:.55; }
+.agent-item.pinned { border:1px solid #E10600; }
+.agent-main { flex:1; word-break:break-word; }
+.agent-mini { background:none; border:none; cursor:pointer; font-size:15px; padding:2px 4px; }
+.agent-empty { color:#8b949e; justify-content:center !important; }
+.agent-card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:12px; margin-bottom:10px; display:flex; flex-direction:column; gap:8px; }
+.agent-field { margin:0; font-size:13px; }
+.agent-field input, .agent-field textarea { width:100%; margin-top:4px; background:#0d1117; border:1px solid #30363d; border-radius:8px; padding:8px; color:#e6edf3; font:inherit; }
+.agent-pre { background:#000; border:1px solid #30363d; border-radius:10px; padding:10px; white-space:pre-wrap; word-break:break-word; font-size:13px; line-height:1.6; direction:ltr; text-align:left; margin-bottom:12px; }
+.agent-thumb { width:100%; max-width:320px; border-radius:10px; }
+.agent-import { background:#21262d; border:1px solid #30363d; border-radius:10px; padding:11px 16px; font-size:15px; cursor:pointer; color:#e6edf3; margin:0; }
+#creationType, #imgProjectSelect, #sbCount { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:10px; color:#e6edf3; font-size:14px; }
+.bottom-nav button.active { border-top-color:#E10600; }
+@media print { .bottom-nav, .app-header { display:none; } }
