@@ -1,4 +1,4 @@
-// Non Human — Version 3.6.0
+// Non Human — Version 3.7.0 «Kano Agent»
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -17,6 +17,10 @@
 // v3.6: Vibe Studio (www/vibe.js) — prompt-to-motion-video rendered with
 // canvas + MediaRecorder and music synthesized with WebAudio, all free
 // and on-device. app.js only wires i18n + init; logic lives in vibe.js.
+// v3.7 «Kano Agent» (www/agent.js): Today dashboard, tasks/reminders,
+// memory notes (fed into the chat system prompt), Web Speech STT/TTS,
+// Image Studio presets + compiled prompt, storyboard builder, projects
+// with JSON backup. Arabic RTL is the default for new installs.
 
 const $ = (id) => document.getElementById(id);
 
@@ -25,7 +29,7 @@ const I18N = {
   en: {
     "status.ready": "Ready — ask me anything",
     "status.via": "Working via {model}",
-    "nav.chat": "Chat", "nav.create": "Create", "nav.memory": "Memory",
+    "nav.agent": "Kano", "nav.chat": "Chat", "nav.create": "Create", "nav.memory": "Memory",
     "nav.reminders": "Reminders", "nav.live": "Live", "nav.settings": "Settings",
     "chat.placeholder": "Type your message...",
     "chat.send": "Send",
@@ -189,13 +193,13 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.6.0 “Non-Human” — your personal assistant, non-human, only for you. Built with Kano's help.",
+    "settings.version": "Version 3.7.0 “Kano Agent” — Today dashboard, tasks, memory notes, voice, Image Studio presets, storyboard & projects. Free, on your phone.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
     "status.ready": "جاهز — اسألني أي حاجة",
     "status.via": "شغال عبر {model}",
-    "nav.chat": "محادثة", "nav.create": "إبداع", "nav.memory": "ذاكرة",
+    "nav.agent": "كانو", "nav.chat": "محادثة", "nav.create": "إبداع", "nav.memory": "ذاكرة",
     "nav.reminders": "تذكير", "nav.live": "مباشر", "nav.settings": "إعدادات",
     "chat.placeholder": "اكتب رسالتك...",
     "chat.send": "إرسال",
@@ -359,7 +363,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.6.0 «Non-Human» — مساعدك الشخصي، غير بشري، خاص بيك انت بس. بُني بمساعدة كانو.",
+    "settings.version": "الإصدار 3.7.0 «Kano Agent» — لوحة اليوم، مهام، ملاحظات ذاكرة، صوت، بريسيتس صور، ستوري بورد ومشاريع. مجاني وعلى موبايلك.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -380,7 +384,7 @@ const DEFAULTS = {
   baseUrl: "",
   voiceOn: true,
   githubToken: "",
-  lang: "en",
+  lang: "ar", // v3.7: Arabic RTL first (saved choice still wins)
 };
 
 // Free models — tried in order, first one that answers wins
@@ -444,6 +448,7 @@ function applyLang() {
   renderHistory();
   renderMemory();
   renderReminders();
+  if (window.__agentRefresh) { try { window.__agentRefresh(); } catch (e) { /* agent UI optional */ } }
 }
 $("langToggle").addEventListener("click", () => {
   settings.lang = settings.lang === "ar" ? "en" : "ar";
@@ -571,7 +576,18 @@ function systemPrompt() {
   const mem = memory.map((m, i) => (i + 1) + ". " + m).join("\n");
   return "أنت " + displayName() + "، مساعد ذكاء اصطناعي شخصي لصاحبك " + (settings.userName || "المستخدم") + ". "
     + "اتكلم باللهجة المصرية، باختصار وود. رد على السؤال نفسه، ومتخترعش تفاصيل مش متأكد منها. "
-    + (mem ? "\nحقائق تعرفها عن صاحبك (من ذاكرتك):\n" + mem : "\nلسه متعرفش حاجة عن صاحبك — اسأله لما يناسب.");
+    + (mem ? "\nحقائق تعرفها عن صاحبك (من ذاكرتك):\n" + mem : "\nلسه متعرفش حاجة عن صاحبك — اسأله لما يناسب.")
+    + agentNotesContext();
+}
+
+// v3.7: pinned/recent memory notes from the Kano tab join the system
+// prompt (only reached when a model key exists — askLLM throws before
+// this without one, so the no-key flow is unchanged).
+function agentNotesContext() {
+  try {
+    const ctx = window.__agentMemoryContext ? window.__agentMemoryContext() : "";
+    return ctx ? "\nملاحظات ذاكرة صاحبك كتبها بنفسه (افتكرها واستخدمها):\n" + ctx : "";
+  } catch (e) { return ""; }
 }
 
 async function callChat(base, key, model, messages) {
@@ -986,7 +1002,8 @@ $("voiceToggle").addEventListener("click", () => {
   settings.voiceOn = !settings.voiceOn;
   saveJSON("sabry_settings", settings);
   $("voiceToggle").textContent = settings.voiceOn ? "🔊" : "🔇";
-  if (!settings.voiceOn) { speechSynthesis.cancel(); setAvatarSpeaking(false); }
+  if (!settings.voiceOn && "speechSynthesis" in window) { speechSynthesis.cancel(); setAvatarSpeaking(false); }
+  if (window.__agentRenderVoice) window.__agentRenderVoice();
 });
 
 // ---------- Live talk (push-to-talk, half-duplex) ----------
@@ -1260,7 +1277,8 @@ setInterval(() => {
 }, 20000);
 
 // ---------- Create: images ----------
-function showGeneratedImage(url, prompt) {
+function showGeneratedImage(url, prompt, saveUrl) {
+  if (window.__agentOnImage) window.__agentOnImage(saveUrl || url, prompt);
   $("imgResult").innerHTML = "";
   const img = document.createElement("img");
   img.src = url;
@@ -1279,7 +1297,9 @@ $("imgGenBtn").addEventListener("click", async () => {
   const prompt = $("imgPrompt").value.trim();
   if (!prompt) { alert(t("img.needPrompt")); return; }
   const style = $("imgStyle").value;
-  const full = style ? style + ", " + prompt : prompt;
+  // v3.7 Image Studio: compiled prompt (subject+style+presets) when available
+  const compiled = window.__agentCompiledPrompt ? window.__agentCompiledPrompt() : "";
+  const full = compiled || (style ? style + ", " + prompt : prompt);
   const model = $("imgModel").value;
   $("imgResult").innerHTML = "";
 
@@ -1297,7 +1317,7 @@ $("imgGenBtn").addEventListener("click", async () => {
         throw new Error(res.status + " " + (await res.text()).slice(0, 160));
       }
       const blob = await res.blob();
-      showGeneratedImage(URL.createObjectURL(blob), prompt);
+      showGeneratedImage(URL.createObjectURL(blob), full, url);
       $("imgStatus").textContent = t("create.imgDonePollinations");
     } catch (e) {
       $("imgStatus").textContent = t("img.failed") + " " + e.message;
@@ -1317,7 +1337,7 @@ $("imgGenBtn").addEventListener("click", async () => {
       const imgPart = parts.find((p) => p.inlineData && p.inlineData.data);
       if (!imgPart) throw new Error(t("err.emptyReply"));
       const url = "data:" + (imgPart.inlineData.mimeType || "image/png") + ";base64," + imgPart.inlineData.data;
-      showGeneratedImage(url, prompt);
+      showGeneratedImage(url, full);
       $("imgStatus").textContent = t("create.imgDoneNano");
     } catch (e) {
       $("imgStatus").textContent = t("img.failed") + " " + e.message;
@@ -1342,7 +1362,7 @@ $("imgGenBtn").addEventListener("click", async () => {
       const data = await res.json();
       const b64 = data.data && data.data[0] && data.data[0].b64_json;
       if (!b64) throw new Error(t("err.emptyReply"));
-      showGeneratedImage("data:image/png;base64," + b64, prompt);
+      showGeneratedImage("data:image/png;base64," + b64, full);
       $("imgStatus").textContent = t("create.imgDoneGpt");
     } catch (e) {
       $("imgStatus").textContent = t("img.failed") + " " + e.message;
@@ -1509,6 +1529,39 @@ $("clearChatBtn").addEventListener("click", () => {
   history = []; saveJSON("sabry_chat", history); renderHistory();
 });
 
+// ---------- v3.7: task notifications ----------
+// Capacitor LocalNotifications when available (fires with app closed),
+// else Web Notification API + timer, else an honest in-app-only message.
+const _taskTimers = {};
+async function scheduleTaskNotification(task) {
+  const ar = settings.lang === "ar";
+  if (getLocalNotifications()) {
+    if (notifState !== "on") await ensureNotifPermission();
+    if (notifState === "on") {
+      const ok = await scheduleLocalNotification({ id: task.id, text: task.title, time: task.due });
+      if (ok) return ar ? "اتظبط تذكير المهمة — هيوصلك إشعار حتى لو التطبيق مقفول 🔔" : "Task reminder set 🔔";
+    }
+    return ar ? "المهمة اتحفظت، بس الإشعارات مقفولة — فعّلها من تبويب التذكير." : "Saved, but notifications are off.";
+  }
+  if ("Notification" in window) {
+    let perm = Notification.permission;
+    if (perm === "default") { try { perm = await Notification.requestPermission(); } catch (e) { perm = "denied"; } }
+    if (perm === "granted") {
+      const delay = Math.min(task.due - Date.now(), 2147483647);
+      if (delay > 0) {
+        clearTimeout(_taskTimers[task.id]);
+        _taskTimers[task.id] = setTimeout(() => {
+          try { new Notification(t("rem.notifTitle"), { body: task.title }); } catch (e) { /* ignore */ }
+          speak(task.title);
+        }, delay);
+      }
+      return ar ? "اتظبط إشعار المتصفح للمهمة 🔔 (طالما التطبيق/المتصفح مفتوح)" : "Browser notification set 🔔";
+    }
+    return ar ? "المهمة اتحفظت، بس إشعارات المتصفح مرفوضة — هتشوفها في لوحة اليوم." : "Saved; browser notifications denied.";
+  }
+  return ar ? "المهمة اتحفظت — الإشعارات مش مدعومة هنا، هتظهر في لوحة اليوم لما تفتح التطبيق." : "Saved — notifications unsupported here.";
+}
+
 // ---------- Boot ----------
 // Vibe Studio reads status strings through here (guarded: vibe.js may be
 // absent in tests that load app.js alone).
@@ -1516,6 +1569,19 @@ window.__vibeT = t;
 applyLang();
 if (typeof Vibe !== "undefined" && Vibe && typeof Vibe.initVibeUI === "function") {
   try { Vibe.initVibeUI(); } catch (e) { /* Vibe must never break boot */ }
+}
+if (typeof Agent !== "undefined" && Agent && typeof Agent.initAgentUI === "function") {
+  try {
+    Agent.initAgentUI({
+      switchTab,
+      getLang: () => settings.lang,
+      getUserName: () => settings.userName,
+      scheduleNotification: scheduleTaskNotification,
+      cancelNotification: (task) => { clearTimeout(_taskTimers[task.id]); cancelLocalNotification(task.id); },
+      isVoiceOn: () => settings.voiceOn,
+      toggleVoice: () => $("voiceToggle").click(),
+    });
+  } catch (e) { /* Agent must never break boot */ }
 }
 
 // v3.5: Pollinations is the default image model — free, no key. If the user
