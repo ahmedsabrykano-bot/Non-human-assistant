@@ -25,7 +25,7 @@
 </header>
 
 <main>
-  <!-- Kano Agent tab (v3.7): Today dashboard + tasks + notes + storyboard + projects -->
+  <!-- Kano Agent tab (v3.8): Today dashboard + approvals + device context + tasks + notes + storyboard + projects -->
   <section id="tab-agent" class="tab active">
     <div class="dash-head">
       <h2 id="dashGreeting">أهلًا 👋</h2>
@@ -42,6 +42,29 @@
     <div id="dashTasks"></div>
     <h3>مشاريع أخيرة</h3>
     <div id="dashProjects"></div>
+
+    <h3>🛎 الموافقات<span id="approvalCount"></span></h3>
+    <p class="hint">أي إجراء أقترحه بيستنى هنا الأول — مفيش حاجة بتتنفذ غير لما توافق. قولي في الشات «ذكرني بـ…» وهتلاقي الاقتراح هنا.</p>
+    <div class="vibe-actions">
+      <button id="approvalDemoBtn">🧪 جرّب اقتراح</button>
+    </div>
+    <p class="hint" id="approvalStatus"></p>
+    <div id="approvalList"></div>
+    <h4>آخر قراراتك</h4>
+    <div id="approvalLog"></div>
+
+    <h3>📱 سياق الجهاز</h3>
+    <p class="hint">الوقت والنت والبطارية من جهازك. الموقع والحافظة بيتقروا بس لما تدوس بنفسك، ومفيش حاجة بتتبعت مع الشات غير لو شغّلت التبديل.</p>
+    <pre id="deviceCtxBox" class="agent-pre"></pre>
+    <div class="vibe-actions">
+      <button id="deviceLocationBtn">📍 هات موقعي</button>
+      <button id="deviceClipboardBtn">📋 اقرا الحافظة</button>
+    </div>
+    <label class="device-toggle">
+      <input id="deviceShareToggle" type="checkbox">
+      ابعت سياق الجهاز مع الشات (مقفول افتراضيًا)
+    </label>
+    <p class="hint" id="deviceStatus"></p>
 
     <h3>✅ المهام والتذكير</h3>
     <p class="hint">مهام بمواعيد — إشعار نظام لو متاح، وإلا إشعار متصفح/تنبيه داخل التطبيق.</p>
@@ -293,7 +316,7 @@
     </div>
   </section>
 
-  <!-- Memory tab -->
+  <!-- Memory tab (v3.8: facts screen — add/edit/delete/search) -->
   <section id="tab-memory" class="tab">
     <h2 data-i18n="memory.title">My memory of you</h2>
     <p class="hint" data-i18n="memory.hint">These facts are saved on your phone only, and sent with every chat so I remember you. Say “remember that...” in the chat and I'll save it.</p>
@@ -301,6 +324,10 @@
       <input id="memoryInput" type="text" placeholder="A new fact about you..." aria-label="A new fact about you..." data-i18n-ph="memory.ph" data-i18n-aria="memory.ph">
       <button id="memoryAddBtn" data-i18n="memory.add">Save</button>
     </div>
+    <div class="add-memory">
+      <input id="memorySearch" type="search" placeholder="Search memory..." aria-label="Search memory..." data-i18n-ph="memory.searchPh" data-i18n-aria="memory.searchPh">
+    </div>
+    <p class="hint" id="memoryCount"></p>
     <ul id="memoryList" class="memory-list"></ul>
     <button class="danger" id="clearMemoryBtn" data-i18n="memory.clear">Erase all memory</button>
   </section>
@@ -373,7 +400,7 @@
     </label>
     <button id="saveSettingsBtn" class="primary" data-i18n="settings.save">Save settings</button>
     <button id="clearChatBtn" class="danger" data-i18n="settings.clearChat">Erase the conversation</button>
-    <p class="hint small" data-i18n="settings.version">Version 3.7.0 “Kano Agent” — your personal assistant, non-human, only for you. Built with Kano's help.</p>
+    <p class="hint small" data-i18n="settings.version">Version 3.8.0 “Instinct Phase 1” — memory, approvals, device context. Your personal assistant, non-human, only for you. Built with Kano's help.</p>
     <p class="hint small" data-i18n="settings.telegram">Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.</p>
   </section>
 </main>
