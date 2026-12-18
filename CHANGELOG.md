@@ -1,5 +1,35 @@
 # Changelog
 
+## 3.8.0 — «Instinct Phase 1»
+
+Phase 1 of matching/beating the Instinct app (audit 2026-12-18): app
+features that need no server and no new dependencies. Free, on-device.
+
+- **Memory screen («الذاكرة»)**: facts about Ahmed with add / edit /
+  delete / search + count. Pre-v3.8 plain-string memories migrate
+  losslessly to fact objects (`{id, text, createdAt, updatedAt}` in the
+  same `sabry_memories` key); facts join every chat system prompt, and
+  «افتكر إن…» in chat still saves instantly.
+- **Approvals inbox («الموافقات»)**: proposed agent actions wait as
+  cards in the Kano tab with approve/reject + a persisted decision log
+  (last 100). Wired for real: «ذكرني بـ…» / "remind me to…" in chat
+  proposes a task card instead of executing; approving creates the real
+  task (and its notification when a due time is set), rejecting logs and
+  does nothing. A one-time welcome proposal explains the inbox; a demo
+  button proposes a sample task. Nothing executes without Ahmed's OK.
+- **Device context panel («سياق الجهاز»)**: local time/timezone, online
+  status, battery (when the Web API exists) shown live. Location
+  (`navigator.geolocation`) and clipboard (`navigator.clipboard.readText`)
+  are read ONLY on Ahmed's explicit tap, with graceful denial messages.
+  A share toggle (off by default) controls whether a compact context
+  summary joins the chat system prompt; location/clipboard are included
+  only when fetched AND sharing is on.
+- Version 3.8.0 (package.json, settings, Android versionName 3.8.0 /
+  versionCode 38, CI workflow). No new dependencies. Tests:
+  `test/agent.test.js` gains facts/approvals/device-context logic checks
+  plus jsdom drives of migration, memory edit/search, propose→approve→
+  task, reject, and the device-share toggle.
+
 ## 3.7.0 — «Kano Agent»
 
 - New **Kano tab** (`www/agent.js`, UMD like vibe.js) and Arabic RTL is now
