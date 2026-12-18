@@ -137,3 +137,12 @@ label input, label select { display: block; width: 100%; margin-top: 6px; backgr
 #creationType, #imgProjectSelect, #sbCount { background:#0d1117; border:1px solid #30363d; border-radius:10px; padding:10px; color:#e6edf3; font-size:14px; }
 .bottom-nav button.active { border-top-color:#E10600; }
 @media print { .bottom-nav, .app-header { display:none; } }
+
+/* --- v3.8 Instinct Phase 1: approvals inbox + device context --- */
+.approval-card { border-inline-start:3px solid #E10600; }
+.approval-card .hint { margin-bottom:2px; }
+#approvalCount { color:#E10600; }
+#deviceCtxBox { direction:inherit; text-align:start; }
+.device-toggle { display:flex; align-items:center; gap:10px; background:#161b22; border:1px solid #30363d; border-radius:10px; padding:12px; cursor:pointer; }
+.device-toggle input[type="checkbox"] { width:20px; height:20px; accent-color:#E10600; flex-shrink:0; }
+#tab-memory .agent-mini { color:#e6edf3; }
