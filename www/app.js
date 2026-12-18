@@ -1,4 +1,4 @@
-// Non Human — Version 3.7.0 «Kano Agent»
+// Non Human — Version 3.8.0 «Instinct Phase 1»
 // Chat + memory + reminders + image gen + motion video + GitHub — all on your phone.
 // Brain: Gemini / OpenRouter / custom link — models are tried in order until one answers
 // (free models change, so the app tries the next one automatically instead of stopping).
@@ -21,6 +21,11 @@
 // memory notes (fed into the chat system prompt), Web Speech STT/TTS,
 // Image Studio presets + compiled prompt, storyboard builder, projects
 // with JSON backup. Arabic RTL is the default for new installs.
+// v3.8 «Instinct Phase 1»: memory facts screen (add/edit/delete/search,
+// migrated from plain strings), approvals inbox (chat «ذكرني بـ…» proposes
+// a task card; nothing executes without Ahmed's OK), device-context panel
+// (time/online/battery + tap-gated location/clipboard, shared with chat
+// only behind a toggle that defaults off). Logic lives in agent.js.
 
 const $ = (id) => document.getElementById(id);
 
@@ -121,6 +126,11 @@ const I18N = {
     "memory.clear": "Erase all memory",
     "memory.empty": "No facts saved yet.",
     "memory.confirmClear": "Erase all memory?",
+    "memory.searchPh": "🔎 Search memory...",
+    "memory.noMatch": "No facts match that search.",
+    "memory.count": "{n} facts remembered — all sent with every chat.",
+    "memory.editSave": "Save edit",
+    "chat.proposalSaved": "I put it in the approvals inbox 🛎 — open the Kano tab and approve it, and I'll set it up. Nothing runs without your OK.",
     "rem.title": "Reminders",
     "rem.hint": "Reminders work even when the app is closed — you'll get a notification at the right time.",
     "rem.textPh": "Remind me to...",
@@ -193,7 +203,7 @@ const I18N = {
     "settings.clearChat": "Erase the conversation",
     "settings.confirmClearChat": "Erase the conversation?",
     "settings.keyHint": "Free key from {url} — the key never leaves your phone.",
-    "settings.version": "Version 3.7.0 “Kano Agent” — Today dashboard, tasks, memory notes, voice, Image Studio presets, storyboard & projects. Free, on your phone.",
+    "settings.version": "Version 3.8.0 “Instinct Phase 1” — memory facts, approvals inbox, device context, Today dashboard, tasks, voice, Image Studio, storyboard & projects. Free, on your phone.",
     "settings.telegram": "Telegram: the bot lives on a server, not on the phone — the code is in the bot/ folder in the repo, explained in the README.",
   },
   ar: {
@@ -291,6 +301,11 @@ const I18N = {
     "memory.clear": "امسح كل الذاكرة",
     "memory.empty": "لسه مفيش حقائق محفوظة.",
     "memory.confirmClear": "تمسح كل الذاكرة؟",
+    "memory.searchPh": "🔎 ابحث في الذاكرة...",
+    "memory.noMatch": "مفيش حقائق مطابقة للبحث ده.",
+    "memory.count": "{n} حقيقة فاكرها عنك — بتتبعت كلها مع كل محادثة.",
+    "memory.editSave": "احفظ التعديل",
+    "chat.proposalSaved": "حطيتها في صندوق الموافقات 🛎 — افتح تبويب كانو ووافق عليها وأنا أظبطها. مفيش حاجة بتتنفذ من غير موافقتك.",
     "rem.title": "التذكير",
     "rem.hint": "التذكير بيشتغل حتى لو التطبيق مقفول — هيوصلك إشعار في وقته.",
     "rem.textPh": "فكرني بإيه؟",
@@ -363,7 +378,7 @@ const I18N = {
     "settings.clearChat": "امسح المحادثة",
     "settings.confirmClearChat": "تمسح المحادثة؟",
     "settings.keyHint": "مفتاح مجاني من {url} — المفتاح مش بيطلع من موبايلك أبدًا.",
-    "settings.version": "الإصدار 3.7.0 «Kano Agent» — لوحة اليوم، مهام، ملاحظات ذاكرة، صوت، بريسيتس صور، ستوري بورد ومشاريع. مجاني وعلى موبايلك.",
+    "settings.version": "الإصدار 3.8.0 «Instinct Phase 1» — ذاكرة، صندوق موافقات، سياق جهاز، لوحة اليوم، مهام، صوت، بريسيتس صور، ستوري بورد ومشاريع. مجاني وعلى موبايلك.",
     "settings.telegram": "تيليجرام: البوت بيعيش على سيرفر مش على الموبايل — الكود في مجلد bot/ في الريبو، والشرح في README.",
   },
 };
@@ -412,7 +427,33 @@ const PROVIDER_KEY_URL = {
 };
 
 let settings = loadSettings();
-let memory = loadJSON("sabry_memories", []);
+// v3.8: memory facts are objects {id, text, createdAt, updatedAt}.
+// Pre-v3.8 installs stored plain strings — migrate once, losslessly.
+// Logic lives in agent.js; the inline fallback keeps app.js bootable alone.
+const Facts = (typeof Agent !== "undefined" && Agent && Agent.normalizeFacts) ? Agent : {
+  normalizeFacts: (list) => (Array.isArray(list) ? list : [])
+    .map((f) => typeof f === "string" ? { id: Math.random(), text: f, createdAt: Date.now(), updatedAt: Date.now() } : f)
+    .filter((f) => f && f.text),
+  addFact: (facts, text) => {
+    text = String(text || "").trim();
+    if (!text || facts.some((f) => f.text === text)) return null;
+    const fact = { id: Math.random(), text, createdAt: Date.now(), updatedAt: Date.now() };
+    facts.push(fact); return fact;
+  },
+  updateFact: (facts, id, text) => {
+    const f = facts.find((x) => x.id === id);
+    if (f && String(text || "").trim()) { f.text = String(text).trim(); f.updatedAt = Date.now(); }
+    return f || null;
+  },
+  removeFact: (facts, id) => facts.filter((f) => f.id !== id),
+  searchFacts: (facts, q) => {
+    q = String(q || "").trim().toLowerCase();
+    return q ? facts.filter((f) => f.text.toLowerCase().includes(q)) : facts.slice();
+  },
+  factsContext: (facts) => facts.map((f, i) => (i + 1) + ". " + f.text).join("\n"),
+};
+let memory = Facts.normalizeFacts(loadJSON("sabry_memories", []));
+saveJSON("sabry_memories", memory);
 let reminders = loadJSON("sabry_reminders", []);
 let history = loadJSON("sabry_chat", []);
 
@@ -573,11 +614,21 @@ function speak(text) {
   setAvatarSpeaking(true);
 }
 function systemPrompt() {
-  const mem = memory.map((m, i) => (i + 1) + ". " + m).join("\n");
+  const mem = Facts.factsContext(memory);
   return "أنت " + displayName() + "، مساعد ذكاء اصطناعي شخصي لصاحبك " + (settings.userName || "المستخدم") + ". "
     + "اتكلم باللهجة المصرية، باختصار وود. رد على السؤال نفسه، ومتخترعش تفاصيل مش متأكد منها. "
     + (mem ? "\nحقائق تعرفها عن صاحبك (من ذاكرتك):\n" + mem : "\nلسه متعرفش حاجة عن صاحبك — اسأله لما يناسب.")
-    + agentNotesContext();
+    + agentNotesContext()
+    + deviceContextForChat();
+}
+
+// v3.8: device context joins the prompt ONLY while Ahmed's share toggle
+// is on (agent.js enforces that; location/clipboard also need his tap).
+function deviceContextForChat() {
+  try {
+    const ctx = window.__agentDeviceContext ? window.__agentDeviceContext() : "";
+    return ctx ? "\nسياق جهاز صاحبك دلوقتي (هو مفعّل مشاركته):\n" + ctx : "";
+  } catch (e) { return ""; }
 }
 
 // v3.7: pinned/recent memory notes from the Kano tab join the system
@@ -691,13 +742,37 @@ async function sendMessage(text, voice) {
     || text.match(/^(remember|remember that|save)\s+(that\s+)?(.+)/i));
   if (memMatch) {
     const fact = (memMatch[3] || memMatch[2] || "").trim();
-    if (fact && !memory.includes(fact)) { memory.push(fact); saveJSON("sabry_memories", memory); renderMemory(); }
+    if (fact && Facts.addFact(memory, fact)) { saveJSON("sabry_memories", memory); renderMemory(); }
     const reply = t("chat.memorySaved", { fact });
     addMsg("assistant", reply);
     history.push({ role: "assistant", content: reply });
     saveJSON("sabry_chat", history);
     speak(reply);
     return;
+  }
+
+  // v3.8 approvals: «ذكرني بـ…» / "remind me to…" proposes a task card in
+  // the approvals inbox instead of executing directly — Ahmed approves in
+  // the Kano tab, then the real task + notification are created there.
+  const remMatch = !attachments.length && !voice && window.__agentPropose
+    && (text.match(/^(ذكرني|فكرني)\s*(بـ|ب|إني|اني)?\s*(.+)/)
+      || text.match(/^remind me\s+(to\s+)?(.+)/i));
+  if (remMatch) {
+    const what = (remMatch[3] || remMatch[2] || "").trim();
+    if (what) {
+      window.__agentPropose("task",
+        (settings.lang === "ar" ? "تذكير مقترح: " : "Proposed reminder: ") + what,
+        settings.lang === "ar"
+          ? "طلبته في الشات — وافق عشان يتحول لمهمة، وبعدين ظبط موعدها من قائمة المهام لو عايز إشعار."
+          : "Asked in chat — approve to turn it into a task, then set its time in the task list for a notification.",
+        { title: what, due: null });
+      const reply = t("chat.proposalSaved");
+      addMsg("assistant", reply);
+      history.push({ role: "assistant", content: reply });
+      saveJSON("sabry_chat", history);
+      speak(reply);
+      return;
+    }
   }
 
   const typing = addMsg("assistant", t("chat.thinking"));
@@ -1085,31 +1160,82 @@ $("liveMic").addEventListener("pointerleave", () => liveStop());
 $("liveMic").addEventListener("contextmenu", (e) => e.preventDefault());
 $("endLiveBtn").addEventListener("click", () => exitLive(false));
 
-// ---------- Memory ----------
+// ---------- Memory facts screen (v3.8 «الذاكرة») ----------
+// List / add / edit / delete / search. Facts persist in localStorage
+// (sabry_memories) and join every chat via systemPrompt().
+let editingFactId = null;
 function renderMemory() {
   const ul = $("memoryList");
+  if (!ul) return;
   ul.innerHTML = "";
-  if (!memory.length) ul.innerHTML = "<li>" + t("memory.empty") + "</li>";
-  memory.forEach((m, i) => {
+  const q = $("memorySearch") ? $("memorySearch").value : "";
+  const list = Facts.searchFacts(memory, q);
+  if ($("memoryCount")) {
+    $("memoryCount").textContent = memory.length
+      ? t("memory.count", { n: memory.length }) : "";
+  }
+  if (!list.length) {
     const li = document.createElement("li");
-    li.innerHTML = "<span></span><button>✕</button>";
-    li.querySelector("span").textContent = m;
-    li.querySelector("button").addEventListener("click", () => {
-      memory.splice(i, 1); saveJSON("sabry_memories", memory); renderMemory();
+    li.textContent = memory.length ? t("memory.noMatch") : t("memory.empty");
+    ul.appendChild(li);
+    return;
+  }
+  list.forEach((f) => {
+    const li = document.createElement("li");
+    li.className = "agent-item";
+    const span = document.createElement("span");
+    span.className = "agent-main";
+    span.textContent = f.text;
+    const edit = document.createElement("button");
+    edit.className = "agent-mini";
+    edit.textContent = "✏️";
+    edit.setAttribute("aria-label", "Edit");
+    edit.addEventListener("click", () => {
+      editingFactId = f.id;
+      $("memoryInput").value = f.text;
+      $("memoryAddBtn").textContent = t("memory.editSave");
+      $("memoryInput").focus();
     });
+    const del = document.createElement("button");
+    del.className = "agent-mini";
+    del.textContent = "✕";
+    del.setAttribute("aria-label", "Delete");
+    del.addEventListener("click", () => {
+      memory = Facts.removeFact(memory, f.id);
+      if (editingFactId === f.id) {
+        editingFactId = null;
+        $("memoryInput").value = "";
+        $("memoryAddBtn").textContent = t("memory.add");
+      }
+      saveJSON("sabry_memories", memory); renderMemory();
+    });
+    li.append(span, edit, del);
     ul.appendChild(li);
   });
 }
 $("memoryAddBtn").addEventListener("click", () => {
   const v = $("memoryInput").value.trim();
   if (!v) return;
-  memory.push(v); saveJSON("sabry_memories", memory);
+  if (editingFactId) {
+    Facts.updateFact(memory, editingFactId, v);
+    editingFactId = null;
+    $("memoryAddBtn").textContent = t("memory.add");
+  } else {
+    Facts.addFact(memory, v);
+  }
+  saveJSON("sabry_memories", memory);
   $("memoryInput").value = "";
   renderMemory();
 });
+$("memoryInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") $("memoryAddBtn").click();
+});
+if ($("memorySearch")) $("memorySearch").addEventListener("input", renderMemory);
 $("clearMemoryBtn").addEventListener("click", () => {
   if (!confirm(t("memory.confirmClear"))) return;
-  memory = []; saveJSON("sabry_memories", memory); renderMemory();
+  memory = []; editingFactId = null;
+  $("memoryAddBtn").textContent = t("memory.add");
+  saveJSON("sabry_memories", memory); renderMemory();
 });
 
 // ---------- Background notifications (v3.2) ----------
