@@ -358,8 +358,8 @@ check("pickMimeType: prefers mp4, falls back to webm, empty if none", () => {
     assert.ok(d.getElementById("vibeTemplate").options.length >= 5, "templates populated");
     assert.strictEqual(typeof w.__vibeT, "function", "__vibeT exposed");
     assert.ok(w.__vibeT("vibe.title").includes("Vibe"), "Arabic i18n resolves");
-    assert.ok(d.querySelector('[data-i18n="settings.version"]').textContent.includes("3.7.0"),
-      "settings version is 3.7.0");
+    assert.ok(d.querySelector('[data-i18n="settings.version"]').textContent.includes("3.8.0"),
+      "settings version is 3.8.0");
     // Prompt typing drives style/mood through the real UI wiring.
     const prompt = d.getElementById("vibePrompt");
     prompt.value = "أغنية أطفال مرح";
