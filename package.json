@@ -17,5 +17,5 @@
     "sync": "cap sync",
     "test": "node test/voicenotes.test.js && node test/pollinations.test.js && node test/vibe.test.js && node test/agent.test.js"
   },
-  "version": "3.7.0"
+  "version": "3.8.0"
 }
