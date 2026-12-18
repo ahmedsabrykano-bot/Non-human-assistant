@@ -1,9 +1,12 @@
-// Kano Agent — v3.7.0 «Kano Agent»
+// Kano Agent — v3.8.0 «Instinct Phase 1»
 // Today dashboard + tasks/reminders + memory notes + voice (Web Speech)
-// + Image Studio presets + storyboard builder + projects. All free,
-// on-device (localStorage), no keys. UMD like vibe.js: window.Agent in
-// the browser, require() in Node for test/agent.test.js. Pure logic first,
-// DOM wiring guarded at the bottom (initAgentUI, called from app.js).
+// + Image Studio presets + storyboard builder + projects. v3.8 adds the
+// memory facts screen logic, approvals inbox, and device-context panel
+// (Phase 1 of matching/beating the Instinct app — see audit 2026-12-18).
+// All free, on-device (localStorage), no keys. UMD like vibe.js:
+// window.Agent in the browser, require() in Node for test/agent.test.js.
+// Pure logic first, DOM wiring guarded at the bottom (initAgentUI,
+// called from app.js).
 (function (root, factory) {
   "use strict";
   var api = factory();
@@ -383,6 +386,126 @@
     }).join("\n");
   }
 
+  // ---------- memory facts (v3.8 «الذاكرة») ----------
+  // Facts about Ahmed: {id, text, createdAt, updatedAt}. Pre-v3.8 the app
+  // stored plain strings — normalizeFacts migrates them losslessly.
+  function createFact(text, now) {
+    text = String(text || "").trim();
+    if (!text) return null;
+    return { id: uid(), text: text, createdAt: now || Date.now(), updatedAt: now || Date.now() };
+  }
+  function normalizeFacts(list, now) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (f) {
+      var fact = null;
+      if (typeof f === "string") fact = createFact(f, now);
+      else if (f && typeof f.text === "string" && f.text.trim()) {
+        fact = { id: f.id || uid(), text: f.text.trim(),
+          createdAt: f.createdAt || now || Date.now(),
+          updatedAt: f.updatedAt || f.createdAt || now || Date.now() };
+      }
+      if (fact && !seen[fact.text]) { seen[fact.text] = 1; out.push(fact); }
+    });
+    return out;
+  }
+  function addFact(facts, text, now) {
+    var fact = createFact(text, now);
+    if (!fact) return null;
+    var dup = (facts || []).some(function (f) { return f.text === fact.text; });
+    if (dup) return null;
+    facts.push(fact);
+    return fact;
+  }
+  function updateFact(facts, id, text, now) {
+    text = String(text || "").trim();
+    if (!text) return null;
+    var hit = null;
+    (facts || []).forEach(function (f) {
+      if (f.id === id) { f.text = text; f.updatedAt = now || Date.now(); hit = f; }
+    });
+    return hit;
+  }
+  function removeFact(facts, id) {
+    return (facts || []).filter(function (f) { return f.id !== id; });
+  }
+  function searchFacts(facts, q) {
+    q = String(q || "").trim().toLowerCase();
+    var list = (facts || []).slice();
+    if (!q) return list;
+    return list.filter(function (f) { return f.text.toLowerCase().indexOf(q) !== -1; });
+  }
+  // Numbered facts string for the chat system prompt.
+  function factsContext(facts, limit) {
+    var list = (facts || []).slice(0, limit || 40);
+    if (!list.length) return "";
+    return list.map(function (f, i) { return (i + 1) + ". " + f.text; }).join("\n");
+  }
+
+  // ---------- approvals inbox (v3.8 «الموافقات») ----------
+  // Agent-proposed actions wait here as cards; nothing executes until
+  // Ahmed approves. Decided items move to a persisted log.
+  // Proposal: {id, type, title, detail, payload, status, createdAt, decidedAt}
+  // Known types: "task" (payload {title, due}), "info" (no-op, e.g. welcome).
+  function createProposal(type, title, detail, payload, now) {
+    title = String(title || "").trim();
+    if (!title) return null;
+    return { id: uid(), type: type || "info", title: title,
+      detail: String(detail || "").trim(), payload: payload || {},
+      status: "pending", createdAt: now || Date.now(), decidedAt: null };
+  }
+  function pendingProposals(list) {
+    return (list || []).filter(function (p) { return p && p.status === "pending"; })
+      .slice().sort(function (a, b) { return (a.createdAt || 0) - (b.createdAt || 0); });
+  }
+  // Decide a pending proposal. Returns {proposal, pending, log} — proposal
+  // is null when the id is unknown or already decided (no double-execute).
+  function decideProposal(pending, log, id, approved, now) {
+    var hit = null;
+    var rest = [];
+    (pending || []).forEach(function (p) {
+      if (p && p.id === id && p.status === "pending" && !hit) hit = p;
+      else rest.push(p);
+    });
+    if (!hit) return { proposal: null, pending: pending || [], log: log || [] };
+    hit.status = approved ? "approved" : "rejected";
+    hit.decidedAt = now || Date.now();
+    var newLog = [hit].concat(log || []).slice(0, 100);
+    return { proposal: hit, pending: rest, log: newLog };
+  }
+
+  // ---------- device context (v3.8 «سياق الجهاز») ----------
+  // Pure formatter: ctx = {now, timeZone, online, battery:{level,charging}|null,
+  // location:{lat,lon,accuracy}|null, clipboard:string|null}.
+  // Location/clipboard lines appear only when present in ctx — the caller
+  // gates them behind Ahmed's toggle/tap, never silently.
+  function formatDeviceContext(ctx, lang) {
+    ctx = ctx || {};
+    var ar = lang !== "en";
+    var lines = [];
+    var now = ctx.now ? new Date(ctx.now) : new Date();
+    lines.push((ar ? "الوقت دلوقتي: " : "Local time: ")
+      + now.toLocaleString(ar ? "ar-EG" : "en-GB")
+      + (ctx.timeZone ? " (" + ctx.timeZone + ")" : ""));
+    if (ctx.online != null) {
+      lines.push(ar ? (ctx.online ? "النت: شغال" : "النت: مقطوع")
+        : (ctx.online ? "Online" : "Offline"));
+    }
+    if (ctx.battery && ctx.battery.level != null) {
+      lines.push((ar ? "البطارية: " : "Battery: ") + Math.round(ctx.battery.level * 100) + "%"
+        + (ctx.battery.charging ? (ar ? " (بتتشحن)" : " (charging)") : ""));
+    }
+    if (ctx.location && ctx.location.lat != null && ctx.location.lon != null) {
+      lines.push((ar ? "الموقع التقريبي: " : "Approx location: ")
+        + Number(ctx.location.lat).toFixed(3) + ", " + Number(ctx.location.lon).toFixed(3)
+        + (ctx.location.accuracy ? " (±" + Math.round(ctx.location.accuracy) + "m)" : ""));
+    }
+    if (ctx.clipboard) {
+      lines.push((ar ? "آخر حاجة نسخها: «" : "Clipboard: “")
+        + String(ctx.clipboard).slice(0, 200) + (ar ? "»" : "”"));
+    }
+    return lines.join("\n");
+  }
+
   // ---------- storyboard ----------
   var SHOT_TYPES = [
     { ar: "لقطة تأسيسية واسعة", en: "Extreme wide / establishing" },
@@ -461,7 +584,7 @@
     }).slice(0, n || 5);
   }
   function exportProjects(projects) {
-    return JSON.stringify({ app: "non-human-kano-agent", version: "3.7.0",
+    return JSON.stringify({ app: "non-human-kano-agent", version: "3.8.0",
       exportedAt: new Date().toISOString(), projects: projects || [] }, null, 2);
   }
   function importProjects(json) {
@@ -486,13 +609,19 @@
   }
 
   var api = {
-    VERSION: "3.7.0", PRESETS: PRESETS, presetById: presetById,
+    VERSION: "3.8.0", PRESETS: PRESETS, presetById: presetById,
     compileImagePrompt: compileImagePrompt, greeting: greeting, uid: uid,
     createTask: createTask, sortTasks: sortTasks, dueToday: dueToday,
     toggleTask: toggleTask, updateTask: updateTask, removeTask: removeTask,
     createNote: createNote, sortNotes: sortNotes, searchNotes: searchNotes,
     togglePin: togglePin, updateNote: updateNote, removeNote: removeNote,
     memoryContext: memoryContext,
+    createFact: createFact, normalizeFacts: normalizeFacts, addFact: addFact,
+    updateFact: updateFact, removeFact: removeFact, searchFacts: searchFacts,
+    factsContext: factsContext,
+    createProposal: createProposal, pendingProposals: pendingProposals,
+    decideProposal: decideProposal,
+    formatDeviceContext: formatDeviceContext,
     generateStoryboard: generateStoryboard, storyboardToText: storyboardToText,
     createProject: createProject, addCreation: addCreation,
     recentProjects: recentProjects, exportProjects: exportProjects,
@@ -513,6 +642,9 @@
     function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* full/blocked */ } }
     var tasks = load("kano_tasks", []), notes = load("kano_notes", []),
         projects = load("kano_projects", []), storyboard = load("kano_storyboard", null);
+    // v3.8: approvals inbox + device-context prefs
+    var approvals = load("kano_approvals", []), approvalsLog = load("kano_approvals_log", []);
+    var devicePrefs = load("kano_device_ctx", { share: false, location: null, clipboard: null });
     var editingTask = null, editingNote = null, selectedProject = null, lastImage = null;
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
     function fmt(ts) { return ts ? new Date(ts).toLocaleString(lang() === "ar" ? "ar-EG" : "en-GB") : ""; }
@@ -816,6 +948,167 @@
       e.target.value = "";
     });
 
+    // ----- approvals inbox (v3.8) -----
+    // Proposed agent actions wait as cards; approving a "task" proposal
+    // creates the real task + notification through the existing flow.
+    function saveApprovals() { save("kano_approvals", approvals); save("kano_approvals_log", approvalsLog); }
+    function propose(type, title, detail, payload) {
+      var p = createProposal(type, title, detail, payload);
+      if (!p) return null;
+      approvals.push(p); saveApprovals(); renderApprovals();
+      return p;
+    }
+    function executeProposal(p) {
+      if (p.type === "task" && p.payload && p.payload.title) {
+        var task = createTask(p.payload.title, p.payload.due || null);
+        if (task) {
+          tasks.push(task); save("kano_tasks", tasks);
+          renderTasks(); renderDashboard();
+          if (task.due && task.due > Date.now() && opts.scheduleNotification) {
+            opts.scheduleNotification(task).then(function (msg) {
+              if ($("approvalStatus")) $("approvalStatus").textContent = msg || "";
+            });
+          }
+        }
+      }
+      // "info" proposals are acknowledge-only — approving just logs them.
+    }
+    function renderApprovals() {
+      var box = $("approvalList"); if (!box) return;
+      box.innerHTML = "";
+      var pending = pendingProposals(approvals);
+      var badge = $("approvalCount");
+      if (badge) badge.textContent = pending.length ? " (" + pending.length + ")" : "";
+      if (!pending.length) {
+        box.appendChild(el("p", "hint", L("مفيش حاجة مستنية موافقتك — لما أقترح مهمة أو تذكير هتلاقيه هنا الأول 🛎",
+          "Nothing waiting for your approval 🛎")));
+      }
+      pending.forEach(function (p) {
+        var card = el("div", "agent-card approval-card");
+        card.appendChild(el("strong", null, "🛎 " + p.title));
+        if (p.detail) card.appendChild(el("p", "hint", p.detail));
+        if (p.payload && p.payload.due) {
+          card.appendChild(el("p", "hint", L("الموعد: ", "Due: ") + fmt(p.payload.due)));
+        }
+        card.appendChild(el("p", "hint small", fmt(p.createdAt)));
+        var row = el("div", "vibe-actions");
+        var ok = el("button", "primary", L("✅ وافق ونفّذ", "✅ Approve"));
+        ok.addEventListener("click", function () {
+          var r = decideProposal(approvals, approvalsLog, p.id, true);
+          approvals = r.pending; approvalsLog = r.log; saveApprovals();
+          if (r.proposal) executeProposal(r.proposal);
+          if ($("approvalStatus")) $("approvalStatus").textContent =
+            L("اتنفذت ✅ — هتلاقيها في المهام تحت.", "Done ✅");
+          renderApprovals();
+        });
+        var no = el("button", null, L("✕ ارفض", "✕ Reject"));
+        no.addEventListener("click", function () {
+          var r = decideProposal(approvals, approvalsLog, p.id, false);
+          approvals = r.pending; approvalsLog = r.log; saveApprovals();
+          if ($("approvalStatus")) $("approvalStatus").textContent =
+            L("اترفضت ومش هتتنفذ.", "Rejected — not executed.");
+          renderApprovals();
+        });
+        row.append(ok, no); card.appendChild(row); box.appendChild(card);
+      });
+      var logBox = $("approvalLog");
+      if (logBox) {
+        logBox.innerHTML = "";
+        approvalsLog.slice(0, 8).forEach(function (p) {
+          logBox.appendChild(el("div", "agent-row",
+            (p.status === "approved" ? "✅ " : "✕ ") + p.title + " — " + fmt(p.decidedAt)));
+        });
+      }
+    }
+    if ($("approvalDemoBtn")) $("approvalDemoBtn").addEventListener("click", function () {
+      propose("task", L("مهمة مقترحة: أبعت البوستر لعادل", "Proposed task: send the poster to Adel"),
+        L("دي تجربة لصندوق الموافقات — وافق عشان تتحول لمهمة حقيقية، أو ارفض ومش هيحصل حاجة.",
+          "Approvals demo — approve to turn it into a real task, or reject and nothing happens."),
+        { title: L("أبعت البوستر لعادل", "Send the poster to Adel"), due: null });
+      if ($("approvalStatus")) $("approvalStatus").textContent =
+        L("وصل اقتراح جديد فوق 👆", "New proposal above 👆");
+    });
+
+    // ----- device context (v3.8) -----
+    // Web APIs only. Location/clipboard are read ONLY on Ahmed's explicit
+    // tap, and reach the chat only while the share toggle is on.
+    var batteryState = null;
+    function currentDeviceCtx() {
+      var tz = "";
+      try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { /* old WebView */ }
+      return {
+        now: Date.now(), timeZone: tz,
+        online: typeof navigator !== "undefined" ? navigator.onLine : null,
+        battery: batteryState,
+        location: devicePrefs.share ? devicePrefs.location : null,
+        clipboard: devicePrefs.share ? devicePrefs.clipboard : null,
+      };
+    }
+    function renderDevice() {
+      var box = $("deviceCtxBox"); if (!box) return;
+      var view = currentDeviceCtx();
+      view.location = devicePrefs.location; // panel always shows what was fetched
+      view.clipboard = devicePrefs.clipboard;
+      box.textContent = formatDeviceContext(view, lang());
+      var toggle = $("deviceShareToggle");
+      if (toggle) toggle.checked = !!devicePrefs.share;
+    }
+    function deviceStatus(msg) { if ($("deviceStatus")) $("deviceStatus").textContent = msg; }
+    if ($("deviceShareToggle")) $("deviceShareToggle").addEventListener("change", function (e) {
+      devicePrefs.share = !!e.target.checked;
+      save("kano_device_ctx", devicePrefs); renderDevice();
+      deviceStatus(devicePrefs.share
+        ? L("السياق هيتبعت مع الشات (الوقت/النت/البطارية + الموقع والحافظة لو جبتهم).",
+            "Context will be shared with chat.")
+        : L("السياق مش هيتبعت مع الشات.", "Context sharing off."));
+    });
+    if ($("deviceLocationBtn")) $("deviceLocationBtn").addEventListener("click", function () {
+      if (!navigator.geolocation) {
+        deviceStatus(L("الموقع مش مدعوم على الجهاز ده.", "Geolocation not supported here."));
+        return;
+      }
+      deviceStatus(L("بجيب الموقع…", "Getting location…"));
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        devicePrefs.location = { lat: pos.coords.latitude, lon: pos.coords.longitude,
+          accuracy: pos.coords.accuracy, at: Date.now() };
+        save("kano_device_ctx", devicePrefs); renderDevice();
+        deviceStatus(L("اتجاب الموقع 📍 — هيتبعت مع الشات بس لو التبديل شغال.",
+          "Location fetched 📍 — shared only while the toggle is on."));
+      }, function (err) {
+        deviceStatus(L("الموقع اترفض أو مش متاح (" + (err && err.message ? err.message : "denied") + ") — مفيش مشكلة، كمل عادي.",
+          "Location denied/unavailable — no problem."));
+      }, { timeout: 10000, maximumAge: 300000 });
+    });
+    if ($("deviceClipboardBtn")) $("deviceClipboardBtn").addEventListener("click", function () {
+      if (!navigator.clipboard || !navigator.clipboard.readText) {
+        deviceStatus(L("قراءة الحافظة مش مدعومة هنا — الصق النص في الشات بدل كده.",
+          "Clipboard read not supported here — paste into chat instead."));
+        return;
+      }
+      navigator.clipboard.readText().then(function (txt) {
+        devicePrefs.clipboard = String(txt || "").slice(0, 500) || null;
+        save("kano_device_ctx", devicePrefs); renderDevice();
+        deviceStatus(devicePrefs.clipboard
+          ? L("قريت الحافظة 📋 — هتتبعت مع الشات بس لو التبديل شغال.", "Clipboard read 📋")
+          : L("الحافظة فاضية.", "Clipboard is empty."));
+      }).catch(function () {
+        deviceStatus(L("الحافظة اترفضت — اسمح بيها من إعدادات المتصفح/التطبيق لو عايز.",
+          "Clipboard permission denied."));
+      });
+    });
+    if (typeof navigator !== "undefined" && navigator.getBattery) {
+      navigator.getBattery().then(function (b) {
+        function upd() { batteryState = { level: b.level, charging: b.charging }; renderDevice(); }
+        b.addEventListener("levelchange", upd);
+        b.addEventListener("chargingchange", upd);
+        upd();
+      }).catch(function () { /* battery API blocked — panel just omits it */ });
+    }
+    if (typeof window !== "undefined" && window.addEventListener) {
+      window.addEventListener("online", renderDevice);
+      window.addEventListener("offline", renderDevice);
+    }
+
     // ----- voice (Web Speech STT/TTS) -----
     var sttLang = load("kano_stt_lang", "ar-EG");
     function renderVoice() {
@@ -854,7 +1147,18 @@
       fillPresetSelect("presetEmotion", "emotion"); fillPresetSelect("presetLens", "lens");
       refreshCompiled(); renderDashboard(); renderTasks(); renderNotes();
       renderStoryboard(); renderProjects(); renderVoice();
+      renderApprovals(); renderDevice();
     }
+    // First run: one welcome proposal so the inbox isn't a mystery.
+    try {
+      if (localStorage.getItem("kano_approvals") === null
+          && localStorage.getItem("kano_approvals_log") === null) {
+        propose("info", L("أهلًا بيك في صندوق الموافقات 🛎", "Welcome to the approvals inbox 🛎"),
+          L("من هنا هتشوف أي حاجة أقترحها قبل ما تتنفذ — مهمة، تذكير، أي إجراء. وافق أو ارفض، والقرار قرارك دايمًا. دوس «وافق» عشان تقفل الرسالة دي.",
+            "Proposed actions wait here for your OK before anything runs. Approve to dismiss this."),
+          {});
+      }
+    } catch (e) { /* storage blocked — skip seed */ }
     refreshAll();
     // Hooks for app.js
     window.__agentRefresh = refreshAll;
@@ -862,6 +1166,14 @@
     window.__agentOnImage = function (url, prompt) { lastImage = { url: url, prompt: prompt }; };
     window.__agentMemoryContext = function () { return memoryContext(load("kano_notes", [])); };
     window.__agentRenderVoice = renderVoice;
+    // v3.8: chat can propose actions into the approvals inbox, and the
+    // device-context summary joins the system prompt only when shared.
+    window.__agentPropose = propose;
+    window.__agentPendingApprovals = function () { return pendingProposals(approvals).length; };
+    window.__agentDeviceContext = function () {
+      if (!devicePrefs.share) return "";
+      return formatDeviceContext(currentDeviceCtx(), lang());
+    };
     return { refresh: refreshAll };
   }
 
